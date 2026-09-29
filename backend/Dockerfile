@@ -20,6 +20,7 @@ RUN pip install --no-cache-dir --upgrade pip && \
 # Copy application code
 COPY app/ ./app
 COPY tests/ ./tests
+COPY tessdata/ ./tessdata
 
 # Create sandboxed directory with non-privileged user permissions
 RUN mkdir -p /app/temp_uploads && \
