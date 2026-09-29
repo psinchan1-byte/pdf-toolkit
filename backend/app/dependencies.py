@@ -8,6 +8,7 @@ from app.services.organization_service import OrganizationService
 from app.services.conversion_service import ConversionService
 from app.services.optimization_service import OptimizationService
 from app.services.editing_service import EditingService
+from app.services.security_service import SecurityService
 
 # Dependency Type Aliases
 SettingsDep = Annotated[Settings, Depends(get_settings)]
@@ -51,5 +52,13 @@ def get_editing_service() -> EditingService:
 
 
 EditingServiceDep = Annotated[EditingService, Depends(get_editing_service)]
+
+
+def get_security_service() -> SecurityService:
+    """Provide SecurityService instance."""
+    return SecurityService()
+
+
+SecurityServiceDep = Annotated[SecurityService, Depends(get_security_service)]
 
 

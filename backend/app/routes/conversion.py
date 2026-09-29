@@ -216,3 +216,139 @@ async def pdf_to_text_endpoint(
     except Exception:
         cleanup_directory(job_dir)
         raise
+
+
+# -------------------------------------------------------------
+# 4. PDF to HTML
+# -------------------------------------------------------------
+@router.post(
+    "/pdf-to-html",
+    response_class=FileResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Convert PDF to HTML Document",
+    description="Extracts document structure and layout into clean, standalone HTML with page separation.",
+)
+async def pdf_to_html_endpoint(
+    file: UploadFile = File(..., description="PDF document to convert"),
+    settings: SettingsDep = None,
+    conversion_service: ConversionServiceDep = None,
+):
+    """Convert PDF to HTML file preserving text hierarchy and page separation."""
+    job_dir = get_safe_temp_directory(settings.temp_dir)
+
+    try:
+        saved_pdf = await save_upload_file_securely(
+            file,
+            job_dir,
+            settings.max_upload_size_bytes,
+            allowed_extensions={".pdf"},
+        )
+
+        output_path = job_dir / "document.html"
+        conversion_service.pdf_to_html(
+            pdf_path=saved_pdf,
+            output_path=output_path,
+        )
+
+        return FileResponse(
+            path=output_path,
+            filename="document.html",
+            media_type="text/html; charset=utf-8",
+            background=BackgroundTask(cleanup_directory, job_dir),
+        )
+
+    except Exception:
+        cleanup_directory(job_dir)
+        raise
+
+
+# -------------------------------------------------------------
+# 5. PDF to Markdown
+# -------------------------------------------------------------
+@router.post(
+    "/pdf-to-markdown",
+    response_class=FileResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Convert PDF to Markdown",
+    description="Transforms PDF content into structured Markdown with headings, paragraphs, and list items.",
+)
+async def pdf_to_markdown_endpoint(
+    file: UploadFile = File(..., description="PDF document to convert"),
+    settings: SettingsDep = None,
+    conversion_service: ConversionServiceDep = None,
+):
+    """Convert PDF to Markdown file preserving document sections and paragraphs."""
+    job_dir = get_safe_temp_directory(settings.temp_dir)
+
+    try:
+        saved_pdf = await save_upload_file_securely(
+            file,
+            job_dir,
+            settings.max_upload_size_bytes,
+            allowed_extensions={".pdf"},
+        )
+
+        output_path = job_dir / "document.md"
+        conversion_service.pdf_to_markdown(
+            pdf_path=saved_pdf,
+            output_path=output_path,
+        )
+
+        return FileResponse(
+            path=output_path,
+            filename="document.md",
+            media_type="text/markdown; charset=utf-8",
+            background=BackgroundTask(cleanup_directory, job_dir),
+        )
+
+    except Exception:
+        cleanup_directory(job_dir)
+        raise
+
+
+# -------------------------------------------------------------
+# 6. OCR PDF
+# -------------------------------------------------------------
+@router.post(
+    "/ocr",
+    response_class=FileResponse,
+    status_code=status.HTTP_200_OK,
+    summary="OCR Scanned PDF into Searchable PDF",
+    description="Recognizes text across scanned PDF pages and produces a searchable PDF document with embedded text layer.",
+)
+async def ocr_pdf_endpoint(
+    file: UploadFile = File(..., description="Scanned or image-based PDF document"),
+    language: str = Form("eng", description="OCR language code (default: 'eng')"),
+    settings: SettingsDep = None,
+    conversion_service: ConversionServiceDep = None,
+):
+    """Perform OCR on scanned PDF pages and return searchable PDF document."""
+    job_dir = get_safe_temp_directory(settings.temp_dir)
+
+    try:
+        saved_pdf = await save_upload_file_securely(
+            file,
+            job_dir,
+            settings.max_upload_size_bytes,
+            allowed_extensions={".pdf"},
+        )
+
+        output_path = job_dir / "ocr_result.pdf"
+        _, words_count = conversion_service.ocr_pdf(
+            pdf_path=saved_pdf,
+            output_path=output_path,
+            language=language,
+        )
+
+        return FileResponse(
+            path=output_path,
+            filename="ocr_result.pdf",
+            media_type="application/pdf",
+            headers={"X-Words-Recognized": str(words_count)},
+            background=BackgroundTask(cleanup_directory, job_dir),
+        )
+
+    except Exception:
+        cleanup_directory(job_dir)
+        raise
+

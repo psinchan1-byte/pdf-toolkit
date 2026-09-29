@@ -44,6 +44,10 @@ class Settings(BaseSettings):
         default=Path("./temp_uploads"),
         description="Directory for temporary processing files",
     )
+    tessdata_dir: Path = Field(
+        default=Path("./tessdata"),
+        description="Directory containing OCR language traineddata models",
+    )
 
     @field_validator("frontend_origins", mode="before")
     @classmethod

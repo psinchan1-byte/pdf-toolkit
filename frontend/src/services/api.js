@@ -333,6 +333,113 @@ export const comparePDFs = async (fileA, fileB) => {
   return await apiClient.post("/pdf/compare", formData);
 };
 
+// -------------------------------------------------------------
+// Phase 5: Security, Editing, HTML/Markdown & OCR
+// -------------------------------------------------------------
+
+/**
+ * Encrypt and password-protect a PDF document.
+ */
+export const protectPDF = async (file, password, confirmPassword) => {
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("password", password);
+  formData.append("confirm_password", confirmPassword);
+  return await apiClient.post("/pdf/protect", formData, {
+    responseType: "blob",
+  });
+};
+
+/**
+ * Remove password protection and decrypt an authorized PDF document.
+ */
+export const unlockPDF = async (file, password) => {
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("password", password);
+  return await apiClient.post("/pdf/unlock", formData, {
+    responseType: "blob",
+  });
+};
+
+/**
+ * Insert custom text onto a specific page of a PDF.
+ */
+export const addTextToPDF = async (file, options = {}) => {
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("text", options.text || "");
+  formData.append("page", (options.page || 1).toString());
+  formData.append("x", (options.x || 72).toString());
+  formData.append("y", (options.y || 72).toString());
+  formData.append("font_size", (options.fontSize || 16).toString());
+  formData.append("font", options.font || "helv");
+  formData.append("opacity", (options.opacity !== undefined ? options.opacity : 1.0).toString());
+  formData.append("color", options.color || "#000000");
+  return await apiClient.post("/pdf/add-text", formData, {
+    responseType: "blob",
+  });
+};
+
+/**
+ * Embed an image (PNG, JPG) onto a specific PDF page.
+ */
+export const addImageToPDF = async (file, imageFile, options = {}) => {
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("image", imageFile);
+  formData.append("page", (options.page || 1).toString());
+  formData.append("x", (options.x || 72).toString());
+  formData.append("y", (options.y || 72).toString());
+  if (options.width) {
+    formData.append("width", options.width.toString());
+  }
+  if (options.height) {
+    formData.append("height", options.height.toString());
+  }
+  if (options.rotation) {
+    formData.append("rotation", options.rotation.toString());
+  }
+  return await apiClient.post("/pdf/add-image", formData, {
+    responseType: "blob",
+  });
+};
+
+/**
+ * Convert PDF document into clean HTML.
+ */
+export const pdfToHTML = async (file) => {
+  const formData = new FormData();
+  formData.append("file", file);
+  return await apiClient.post("/pdf/pdf-to-html", formData, {
+    responseType: "blob",
+  });
+};
+
+/**
+ * Convert PDF document into formatted Markdown.
+ */
+export const pdfToMarkdown = async (file) => {
+  const formData = new FormData();
+  formData.append("file", file);
+  return await apiClient.post("/pdf/pdf-to-markdown", formData, {
+    responseType: "blob",
+  });
+};
+
+/**
+ * Perform OCR on scanned PDF and return searchable PDF.
+ */
+export const ocrPDF = async (file, language = "eng") => {
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("language", language);
+  return await apiClient.post("/pdf/ocr", formData, {
+    responseType: "blob",
+  });
+};
+
 export default apiClient;
+
 
 

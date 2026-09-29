@@ -16,6 +16,7 @@ from app.routes.organization import router as organization_router
 from app.routes.conversion import router as conversion_router
 from app.routes.optimization import router as optimization_router
 from app.routes.editing import router as editing_router
+from app.routes.security import router as security_router
 
 # Configure root logger
 logging.basicConfig(
@@ -34,6 +35,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # Ensure temporary uploads directory exists
     settings.temp_dir.mkdir(parents=True, exist_ok=True)
     logger.info(f"Ensured temporary directory at: {settings.temp_dir.resolve()}")
+
+    # Ensure TESSDATA_PREFIX is configured for PyMuPDF OCR engine
+    if settings.tessdata_dir.exists():
+        import os
+        os.environ["TESSDATA_PREFIX"] = str(settings.tessdata_dir.resolve())
+        logger.info(f"Configured TESSDATA_PREFIX at: {settings.tessdata_dir.resolve()}")
 
     yield
 
@@ -141,6 +148,7 @@ def create_application() -> FastAPI:
     app.include_router(conversion_router, prefix=settings.api_prefix)
     app.include_router(optimization_router, prefix=settings.api_prefix)
     app.include_router(editing_router, prefix=settings.api_prefix)
+    app.include_router(security_router, prefix=settings.api_prefix)
 
     @app.get("/", tags=["Root"])
     async def root():

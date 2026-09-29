@@ -163,18 +163,29 @@ export const TOOLS = [
     ],
   },
   {
+    id: "pdf-to-html",
+    name: "PDF to HTML",
+    description: "Convert PDF documents into clean, standalone HTML pages with preserved structure.",
+    category: "conversion",
+    route: "/tools/pdf-to-html",
+    icon: "FileCode",
+    acceptedTypes: ["application/pdf"],
+    maxFiles: 1,
+    actionLabel: "Convert to HTML",
+    options: [],
+  },
+  {
     id: "pdf-to-markdown",
-    name: "PDF to HTML/Markdown",
-    description: "Convert structured PDF documents into formatted HTML or clean Markdown syntax.",
+    name: "PDF to Markdown",
+    description: "Transform PDF content into structured Markdown syntax with headings, paragraphs, and lists.",
     category: "conversion",
     route: "/tools/pdf-to-markdown",
+    aliases: ["pdf-to-html-markdown"],
     icon: "Code",
     acceptedTypes: ["application/pdf"],
     maxFiles: 1,
-    actionLabel: "Convert Document",
-    options: [
-      { id: "outputFormat", label: "Target Format", type: "select", options: ["Markdown (.md)", "HTML (.html)"], default: "Markdown (.md)" },
-    ],
+    actionLabel: "Convert to Markdown",
+    options: [],
   },
 
   // 3. Optimization
@@ -207,8 +218,14 @@ export const TOOLS = [
     maxFiles: 1,
     actionLabel: "Apply Text",
     options: [
-      { id: "textContent", label: "Text to Insert", type: "text", default: "Sample Text" },
-      { id: "fontSize", label: "Font Size", type: "select", options: ["12pt", "16pt", "20pt", "24pt"], default: "16pt" },
+      { id: "textContent", label: "Text to Insert", type: "text", default: "Approved" },
+      { id: "targetPage", label: "Page Number", type: "text", default: "1" },
+      { id: "xCoord", label: "Horizontal Position (X pt)", type: "text", default: "72" },
+      { id: "yCoord", label: "Vertical Position (Y pt)", type: "text", default: "72" },
+      { id: "fontSize", label: "Font Size", type: "select", options: ["12", "14", "16", "20", "24", "32"], default: "16" },
+      { id: "fontFamily", label: "Font Selection", type: "select", options: ["Helvetica", "Times-Roman", "Courier"], default: "Helvetica" },
+      { id: "opacity", label: "Opacity", type: "select", options: ["100% (Solid)", "80%", "50%", "30%"], default: "100% (Solid)" },
+      { id: "textColor", label: "Text Color (Hex)", type: "text", default: "#000000" },
     ],
   },
   {
@@ -252,15 +269,20 @@ export const TOOLS = [
   {
     id: "add-image",
     name: "Add Image",
-    description: "Embed an image or signature stamp into designated pages of your PDF file.",
+    description: "Embed a PNG or JPG image/stamp into designated coordinates on a PDF page.",
     category: "editing",
     route: "/tools/add-image",
     icon: "ImagePlus",
-    acceptedTypes: ["application/pdf"],
-    maxFiles: 1,
+    acceptedTypes: ["application/pdf", "image/png", "image/jpeg"],
+    maxFiles: 2,
     actionLabel: "Embed Image",
     options: [
-      { id: "targetPage", label: "Target Page", type: "text", default: "1" },
+      { id: "targetPage", label: "Target Page Number", type: "text", default: "1" },
+      { id: "xCoord", label: "Horizontal Position (X pt)", type: "text", default: "72" },
+      { id: "yCoord", label: "Vertical Position (Y pt)", type: "text", default: "72" },
+      { id: "imgWidth", label: "Image Width (Points, blank for auto)", type: "text", default: "150" },
+      { id: "imgHeight", label: "Image Height (Points, blank for auto)", type: "text", default: "100" },
+      { id: "rotation", label: "Rotation Angle", type: "select", options: ["0°", "90°", "180°", "270°"], default: "0°" },
     ],
   },
 
@@ -268,7 +290,7 @@ export const TOOLS = [
   {
     id: "protect-pdf",
     name: "Protect PDF",
-    description: "Encrypt your PDF with strong password protection and restricted permissions.",
+    description: "Encrypt your PDF with strong AES-256 password protection requiring authentication to open.",
     category: "security",
     route: "/tools/protect-pdf",
     icon: "Lock",
@@ -276,14 +298,14 @@ export const TOOLS = [
     maxFiles: 1,
     actionLabel: "Encrypt & Protect",
     options: [
-      { id: "password", label: "Protection Password", type: "password", default: "" },
-      { id: "restrictPrinting", label: "Restrict Printing", type: "checkbox", default: false },
+      { id: "password", label: "User Password", type: "password", default: "" },
+      { id: "confirmPassword", label: "Confirm Password", type: "password", default: "" },
     ],
   },
   {
     id: "unlock-pdf",
     name: "Unlock PDF",
-    description: "Remove passwords and permission restrictions from authorized PDF files.",
+    description: "Remove passwords and decryption restrictions from authorized PDF files.",
     category: "security",
     route: "/tools/unlock-pdf",
     icon: "Unlock",
@@ -291,7 +313,7 @@ export const TOOLS = [
     maxFiles: 1,
     actionLabel: "Unlock PDF",
     options: [
-      { id: "currentPassword", label: "Current Document Password", type: "password", default: "" },
+      { id: "password", label: "Document Password", type: "password", default: "" },
     ],
   },
 
@@ -328,7 +350,7 @@ export const TOOLS = [
   {
     id: "ocr-pdf",
     name: "OCR PDF",
-    description: "Optical Character Recognition to convert scanned non-searchable PDFs into searchable text.",
+    description: "Optical Character Recognition to convert scanned non-searchable PDFs into authentic searchable PDFs.",
     category: "ocr",
     route: "/tools/ocr-pdf",
     icon: "ScanText",
@@ -336,7 +358,8 @@ export const TOOLS = [
     maxFiles: 1,
     actionLabel: "Perform OCR",
     options: [
-      { id: "language", label: "Primary Document Language", type: "select", options: ["English", "Spanish", "French", "German"], default: "English" },
+      { id: "language", label: "OCR Language", type: "select", options: ["English (eng)"], default: "English (eng)" },
     ],
   },
 ];
+

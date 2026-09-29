@@ -27,6 +27,13 @@ import {
   addPageNumbers,
   getPDFMetadata,
   comparePDFs,
+  protectPDF,
+  unlockPDF,
+  addTextToPDF,
+  addImageToPDF,
+  pdfToHTML,
+  pdfToMarkdown,
+  ocrPDF,
   downloadBlob,
 } from "../../services/api";
 import {
@@ -83,7 +90,18 @@ export function ToolPageLayout({ tool }) {
     "compare-pdf",
   ].includes(tool.id);
 
-  const isActiveTool = isOrgTool || isConversionTool || isPhase4Tool;
+  const isPhase5Tool = [
+    "protect-pdf",
+    "unlock-pdf",
+    "add-text",
+    "add-image",
+    "pdf-to-html",
+    "pdf-to-markdown",
+    "pdf-to-html-markdown",
+    "ocr-pdf",
+  ].includes(tool.id);
+
+  const isActiveTool = isOrgTool || isConversionTool || isPhase4Tool || isPhase5Tool;
 
   const [files, setFiles] = useState([]);
   const [options, setOptions] = useState({});
@@ -527,6 +545,73 @@ export function ToolPageLayout({ tool }) {
         setStage("completed");
         success("Document comparison completed.", "Comparison Ready");
         return;
+      } else if (tool.id === "protect-pdf") {
+        if (!options.password || !options.password.trim()) {
+          toastError("Please enter a user password.", "Password Required");
+          setStage("idle");
+          return;
+        }
+        if (options.password !== options.confirmPassword) {
+          toastError("The password and confirmation password do not match.", "Password Mismatch");
+          setStage("idle");
+          return;
+        }
+        resultBlob = await protectPDF(files[0], options.password, options.confirmPassword);
+        targetFilename = "protected.pdf";
+      } else if (tool.id === "unlock-pdf") {
+        if (!options.password || !options.password.trim()) {
+          toastError("Please enter the document password.", "Password Required");
+          setStage("idle");
+          return;
+        }
+        resultBlob = await unlockPDF(files[0], options.password);
+        targetFilename = "unlocked.pdf";
+      } else if (tool.id === "add-text") {
+        if (!options.textContent || !options.textContent.trim()) {
+          toastError("Please enter text content to insert.", "Text Required");
+          setStage("idle");
+          return;
+        }
+        const fontMap = { "Helvetica": "helv", "Times-Roman": "times", "Courier": "couri" };
+        const opacityMap = { "100% (Solid)": 1.0, "80%": 0.8, "50%": 0.5, "30%": 0.3 };
+        resultBlob = await addTextToPDF(files[0], {
+          text: options.textContent,
+          page: parseInt(options.targetPage, 10) || 1,
+          x: parseFloat(options.xCoord) || 72.0,
+          y: parseFloat(options.yCoord) || 72.0,
+          fontSize: parseFloat(options.fontSize) || 16.0,
+          font: fontMap[options.fontFamily] || "helv",
+          opacity: opacityMap[options.opacity] ?? 1.0,
+          color: options.textColor || "#000000",
+        });
+        targetFilename = "edited.pdf";
+      } else if (tool.id === "add-image") {
+        const pdfFile = files.find((f) => f.type === "application/pdf") || files[0];
+        const imgFile = files.find((f) => f.type && f.type.startsWith("image/")) || files[1];
+        if (!imgFile) {
+          toastError("Please select both a PDF file and an image file (PNG, JPG).", "Image Required");
+          setStage("idle");
+          return;
+        }
+        const rotMap = { "0°": 0, "90°": 90, "180°": 180, "270°": 270 };
+        resultBlob = await addImageToPDF(pdfFile, imgFile, {
+          page: parseInt(options.targetPage, 10) || 1,
+          x: parseFloat(options.xCoord) || 72.0,
+          y: parseFloat(options.yCoord) || 72.0,
+          width: options.imgWidth ? parseFloat(options.imgWidth) : null,
+          height: options.imgHeight ? parseFloat(options.imgHeight) : null,
+          rotation: rotMap[options.rotation] || 0,
+        });
+        targetFilename = "edited.pdf";
+      } else if (tool.id === "pdf-to-html") {
+        resultBlob = await pdfToHTML(files[0]);
+        targetFilename = "document.html";
+      } else if (tool.id === "pdf-to-markdown" || tool.id === "pdf-to-html-markdown") {
+        resultBlob = await pdfToMarkdown(files[0]);
+        targetFilename = "document.md";
+      } else if (tool.id === "ocr-pdf") {
+        resultBlob = await ocrPDF(files[0], "eng");
+        targetFilename = "ocr_result.pdf";
       }
 
       const downloadUrl = window.URL.createObjectURL(resultBlob);
@@ -568,6 +653,13 @@ export function ToolPageLayout({ tool }) {
       "metadata": "Inspecting document metadata and properties...",
       "pdf-metadata": "Inspecting document metadata and properties...",
       "compare-pdf": "Analyzing page structures, text content, and metadata...",
+      "protect-pdf": "Encrypting document with AES-256 password protection...",
+      "unlock-pdf": "Authenticating and decrypting protected document...",
+      "add-text": "Inserting formatted text at specified coordinates...",
+      "add-image": "Embedding image asset into document page...",
+      "pdf-to-html": "Converting document structure into standalone HTML...",
+      "pdf-to-markdown": "Extracting sections and generating Markdown document...",
+      "ocr-pdf": "Running OCR engine to produce searchable PDF...",
     };
     return map[tool.id] || "Processing document...";
   };
@@ -587,7 +679,7 @@ export function ToolPageLayout({ tool }) {
             </span>
           </div>
           <span className="hidden sm:inline-flex text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400">
-            {isOrgTool ? "Phase 2 Engine" : isConversionTool ? "Phase 3 Engine" : "Phase 4 Engine"}
+            {isOrgTool ? "Organization Engine" : isConversionTool ? "Conversion Engine" : isPhase4Tool ? "Phase 4 Engine" : "Phase 5 Engine"}
           </span>
         </div>
       ) : (

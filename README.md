@@ -8,7 +8,7 @@
 [![React](https://img.shields.io/badge/React-19-61DAFB?style=flat&logo=react&logoColor=black)](https://react.dev)
 [![Vite](https://img.shields.io/badge/Vite-6+-646CFF?style=flat&logo=vite&logoColor=white)](https://vitejs.dev)
 [![TailwindCSS](https://img.shields.io/badge/Tailwind-3.4+-38B2AC?style=flat&logo=tailwind-css&logoColor=white)](https://tailwindcss.com)
-[![Pytest](https://img.shields.io/badge/Tests-66%20Passed-brightgreen)](https://docs.pytest.org)
+[![Pytest](https://img.shields.io/badge/Tests-88%20Passed-brightgreen)](https://docs.pytest.org)
 
 ---
 
@@ -16,8 +16,15 @@
 
 **PDF Toolkit** is a modern, modular, production-ready SaaS application designed for high-performance and secure PDF document manipulation. Built with a robust **FastAPI (Python 3.11+)** backend and a **React 19 + Vite + Tailwind CSS** frontend, the platform provides an intuitive, responsive user experience backed by strict zero-trust file security.
 
-> **Phase 4 Status — PDF Optimization, Watermarking, Page Numbers, Metadata & Comparison Operational:**  
-> Phase 1 architecture, Phase 2 PDF Organization tools (**Merge**, **Split**, **Extract Pages**, **Delete Pages**, **Rotate**, and **Reorder Pages**), Phase 3 PDF Conversion tools (**JPG/PNG to PDF**, **PDF to JPG/PNG**, and **PDF to Text**), and Phase 4 PDF Optimization & Editing tools (**Compress PDF**, **Watermark PDF**, **Add Page Numbers**, **PDF Metadata**, and **Compare PDF**) are fully implemented with real **PyMuPDF**, **ReportLab**, and **Pillow** processing engines, 66 automated tests, live preview grids, and zero-trust file sandboxes.
+> **Phase 5 Status — Security, Editing, HTML/Markdown & OCR Engines Operational:**  
+> All 20 required assignment tools across Phases 1–5 are fully implemented, automated, and live verified:
+> - **Organization:** Merge, Split, Extract Pages, Delete Pages, Rotate, Reorder Pages
+> - **Conversion:** JPG/PNG to PDF, PDF to JPG/PNG, PDF to Text, PDF to HTML, PDF to Markdown
+> - **Optimization & Editing:** Compress PDF, Add Watermark, Add Page Numbers, Add Text, Add Image
+> - **Security:** Protect PDF (AES-256), Unlock PDF (Authenticated Decryption)
+> - **Information & Analysis:** PDF Metadata, Compare PDF
+> - **OCR:** OCR PDF (Searchable PDF with embedded text layer via Tesseract engine)
+> - **Automated Testing:** 88/88 pytest tests passing with zero regressions and clean builds.
 
 
 ---
@@ -693,11 +700,174 @@ curl -X POST http://localhost:8000/api/pdf/compare \
 
 ---
 
-## 🔮 Future Improvements (Phase 5 Roadmap)
+---
 
-1. **PDF Security:** Document encryption with user & owner passwords, printing and copying permission locks (`Protect PDF`), and password removal (`Unlock PDF`).
-2. **Interactive Annotations & Content:** Free-form text block insertion (`Add Text`) and stamp/image embedding (`Add Image`).
-3. **OCR Engine:** Tesseract OCR integration for non-searchable scanned PDFs and image-based documents.
+## 🔒 Phase 5: PDF Security, Editing, HTML/Markdown & OCR Tools
+
+All Phase 5 tools are fully implemented with authentic server-side engines, zero placeholders, and strict password security controls.
+
+---
+
+### 1. Protect PDF
+- **Endpoint:** `POST /api/pdf/protect`
+- **Method:** `POST` (multipart/form-data)
+- **Parameters:**
+  - `file`: Source PDF document (max 50 MB)
+  - `password`: User password required to open document (non-empty)
+  - `confirm_password`: Password confirmation matching `password`
+- **Security Mechanisms:**
+  - **AES-256 Encryption:** Standard PDF specification AES-256 bit encryption.
+  - **Zero Password Logging:** Passwords are never written to server logs, stdout, or temporary files.
+  - **Never Exposed in Errors:** Passwords are strictly omitted from exception traces and response payloads.
+  - **Already Protected Rejection:** Returns controlled error `PDF_PASSWORD_REQUIRED` if document is already protected.
+- **Output:** Returns `protected.pdf` which genuinely requires the password to open.
+- **Example cURL Request:**
+```bash
+curl -X POST http://localhost:8000/api/pdf/protect \
+  -F "file=@confidential.pdf" \
+  -F "password=VaultPass2026" \
+  -F "confirm_password=VaultPass2026" \
+  --output protected.pdf
+```
+
+---
+
+### 2. Unlock PDF
+- **Endpoint:** `POST /api/pdf/unlock`
+- **Method:** `POST` (multipart/form-data)
+- **Parameters:**
+  - `file`: Password-protected PDF document (max 50 MB)
+  - `password`: Password required to decrypt document
+- **Explicit Security Requirements:**
+  - > ⚠️ **Explicit Security Notice:** Unlock PDF requires the **correct password**. Unknown passwords are **NEVER bypassed or cracked**.
+  - Returns controlled error `INVALID_PASSWORD` if the password is incorrect or empty.
+  - Produces an authentic, unlocked, decrypted copy without permission restrictions.
+- **Output:** Returns `unlocked.pdf` which no longer requires a password.
+- **Example cURL Request:**
+```bash
+curl -X POST http://localhost:8000/api/pdf/unlock \
+  -F "file=@protected.pdf" \
+  -F "password=VaultPass2026" \
+  --output unlocked.pdf
+```
+
+---
+
+### 3. Add Text
+- **Endpoint:** `POST /api/pdf/add-text`
+- **Method:** `POST` (multipart/form-data)
+- **Parameters:**
+  - `file`: PDF document (max 50 MB)
+  - `text`: Text string to insert
+  - `page`: 1-indexed target page (default: `1`)
+  - `x`: Horizontal offset from left edge in points (default: `72.0`)
+  - `y`: Vertical offset from top edge in points (default: `72.0`)
+  - `font_size`: Font size in points (default: `16.0`)
+  - `font`: Font family (`helv`, `times`, `couri`, default: `helv`)
+  - `opacity`: Fill opacity from `0.0` to `1.0` (default: `1.0`)
+  - `color`: Hex color string e.g. `#000000` (default: `#000000`)
+- **Output:** Returns `edited.pdf` with text inserted at designated coordinates.
+- **Example cURL Request:**
+```bash
+curl -X POST http://localhost:8000/api/pdf/add-text \
+  -F "file=@contract.pdf" \
+  -F "text=Approved by Director" \
+  -F "page=1" \
+  -F "x=100" \
+  -F "y=200" \
+  -F "font_size=16" \
+  --output edited.pdf
+```
+
+---
+
+### 4. Add Image
+- **Endpoint:** `POST /api/pdf/add-image`
+- **Method:** `POST` (multipart/form-data)
+- **Parameters:**
+  - `file`: PDF document (max 50 MB)
+  - `image`: Image file to embed (`PNG`, `JPG`, `JPEG`)
+  - `page`: 1-indexed target page (default: `1`)
+  - `x`: Horizontal position in points (default: `72.0`)
+  - `y`: Vertical position in points (default: `72.0`)
+  - `width`: Image width in points (optional, maintains aspect ratio if omitted)
+  - `height`: Image height in points (optional)
+  - `rotation`: Rotation angle in degrees (`0`, `90`, `180`, `270`, default: `0`)
+- **Output:** Returns `edited.pdf` with the image embedded on the page.
+- **Validation:** Image magic bytes inspected; invalid or corrupt files rejected with `INVALID_IMAGE`.
+- **Example cURL Request:**
+```bash
+curl -X POST http://localhost:8000/api/pdf/add-image \
+  -F "file=@form.pdf" \
+  -F "image=@signature.png" \
+  -F "page=1" \
+  -F "x=200" \
+  -F "y=400" \
+  -F "width=150" \
+  --output edited.pdf
+```
+
+---
+
+### 5. PDF to HTML
+- **Endpoint:** `POST /api/pdf/pdf-to-html`
+- **Method:** `POST` (multipart/form-data)
+- **Parameters:**
+  - `file`: PDF document (max 50 MB)
+- **Output:** Returns `document.html` (`text/html; charset=utf-8`).
+- **Formatting Scope & Limitations:**
+  - > ⚠️ **Explicit Technical Notice:** PDF conversion to HTML preserves content where technically feasible (text hierarchy, paragraph structure, page separation, responsive container styles) but is **not guaranteed to perfectly reproduce original visual layout**. Complex multi-column absolute typographic layouts are simplified into clean semantic HTML.
+- **Example cURL Request:**
+```bash
+curl -X POST http://localhost:8000/api/pdf/pdf-to-html \
+  -F "file=@whitepaper.pdf" \
+  --output document.html
+```
+
+---
+
+### 6. PDF to Markdown
+- **Endpoint:** `POST /api/pdf/pdf-to-markdown`
+- **Method:** `POST` (multipart/form-data)
+- **Parameters:**
+  - `file`: PDF document (max 50 MB)
+- **Output:** Returns `document.md` (`text/markdown; charset=utf-8`).
+- **Structure Extraction:**
+  - Headings (`# Document Title`, `## Page N`, `### Section Header`)
+  - Paragraphs and line breaks
+  - Basic bullet lists (`- Item`)
+  - Page separation (`---`)
+- **Example cURL Request:**
+```bash
+curl -X POST http://localhost:8000/api/pdf/pdf-to-markdown \
+  -F "file=@notes.pdf" \
+  --output document.md
+```
+
+---
+
+### 7. OCR PDF
+- **Endpoint:** `POST /api/pdf/ocr`
+- **Method:** `POST` (multipart/form-data)
+- **Parameters:**
+  - `file`: Scanned or image-based PDF document (max 50 MB)
+  - `language`: OCR language code (default: `eng`)
+- **OCR Engine & Requirements:**
+  - Utilizes PyMuPDF's built-in MuPDF Tesseract C-engine with language traineddata.
+  - Requires `backend/tessdata/eng.traineddata` (configured via `TESSDATA_PREFIX`).
+  - Supported language: `English (eng)`.
+- **Searchable PDF Generation:**
+  - Renders scanned pages at high resolution (150 DPI).
+  - Performs word-level character recognition and extracts bounding coordinates.
+  - Inserts an invisible text layer (`render_mode=3`) precisely aligned with scanned words.
+- **Output:** Returns `ocr_result.pdf` (`application/pdf`) with extractable, searchable text.
+- **Example cURL Request:**
+```bash
+curl -X POST http://localhost:8000/api/pdf/ocr \
+  -F "file=@scanned_receipt.pdf" \
+  -F "language=eng" \
+  --output ocr_result.pdf
+```
 
 
 

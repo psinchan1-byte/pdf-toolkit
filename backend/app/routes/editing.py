@@ -236,3 +236,129 @@ async def compare_pdfs_endpoint(
     except Exception:
         cleanup_directory(job_dir)
         raise
+
+
+# -------------------------------------------------------------
+# 5. Add Text
+# -------------------------------------------------------------
+@router.post(
+    "/add-text",
+    response_class=FileResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Add Text to PDF",
+    description="Inserts custom text at specific coordinates on a selected PDF page.",
+)
+async def add_text_endpoint(
+    file: UploadFile = File(..., description="Target PDF document"),
+    text: str = Form(..., description="Text content to insert"),
+    page: int = Form(1, description="Target page number (1-indexed)"),
+    x: float = Form(72.0, description="Horizontal coordinate from left margin in points"),
+    y: float = Form(72.0, description="Vertical coordinate from top margin in points"),
+    font_size: float = Form(16.0, description="Font size in points"),
+    font: str = Form("helv", description="Font name ('helv', 'times', 'couri')"),
+    opacity: float = Form(1.0, description="Opacity (0.0 to 1.0)"),
+    color: str = Form("#000000", description="Hex color code (e.g. #000000)"),
+    settings: SettingsDep = None,
+    editing_service: EditingServiceDep = None,
+):
+    """Insert text at specified coordinates on a PDF page."""
+    job_dir = get_safe_temp_directory(settings.temp_dir)
+
+    try:
+        saved_pdf = await save_upload_file_securely(
+            file,
+            job_dir,
+            settings.max_upload_size_bytes,
+            allowed_extensions={".pdf"},
+        )
+
+        output_path = job_dir / "edited.pdf"
+        editing_service.add_text(
+            pdf_path=saved_pdf,
+            output_path=output_path,
+            text=text,
+            page_number=page,
+            x=x,
+            y=y,
+            font_size=font_size,
+            font=font,
+            opacity=opacity,
+            color=color,
+        )
+
+        return FileResponse(
+            path=output_path,
+            filename="edited.pdf",
+            media_type="application/pdf",
+            background=BackgroundTask(cleanup_directory, job_dir),
+        )
+
+    except Exception:
+        cleanup_directory(job_dir)
+        raise
+
+
+# -------------------------------------------------------------
+# 6. Add Image
+# -------------------------------------------------------------
+@router.post(
+    "/add-image",
+    response_class=FileResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Add Image to PDF",
+    description="Embeds a PNG, JPG, or JPEG image at specified coordinates and dimensions on a selected PDF page.",
+)
+async def add_image_endpoint(
+    file: UploadFile = File(..., description="Target PDF document"),
+    image: UploadFile = File(..., description="Image to embed (PNG, JPG, JPEG)"),
+    page: int = Form(1, description="Target page number (1-indexed)"),
+    x: float = Form(72.0, description="Horizontal coordinate from left margin in points"),
+    y: float = Form(72.0, description="Vertical coordinate from top margin in points"),
+    width: Optional[float] = Form(None, description="Image width in points (optional)"),
+    height: Optional[float] = Form(None, description="Image height in points (optional)"),
+    rotation: float = Form(0.0, description="Rotation angle in degrees"),
+    settings: SettingsDep = None,
+    editing_service: EditingServiceDep = None,
+):
+    """Embed an image onto a PDF page."""
+    job_dir = get_safe_temp_directory(settings.temp_dir)
+
+    try:
+        saved_pdf = await save_upload_file_securely(
+            file,
+            job_dir,
+            settings.max_upload_size_bytes,
+            allowed_extensions={".pdf"},
+        )
+
+        saved_image = await save_upload_file_securely(
+            image,
+            job_dir,
+            settings.max_upload_size_bytes,
+            allowed_extensions={".png", ".jpg", ".jpeg"},
+        )
+
+        output_path = job_dir / "edited.pdf"
+        editing_service.add_image(
+            pdf_path=saved_pdf,
+            image_path=saved_image,
+            output_path=output_path,
+            page_number=page,
+            x=x,
+            y=y,
+            width=width,
+            height=height,
+            rotation=rotation,
+        )
+
+        return FileResponse(
+            path=output_path,
+            filename="edited.pdf",
+            media_type="application/pdf",
+            background=BackgroundTask(cleanup_directory, job_dir),
+        )
+
+    except Exception:
+        cleanup_directory(job_dir)
+        raise
+

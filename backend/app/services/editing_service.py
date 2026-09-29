@@ -23,6 +23,9 @@ from app.core.exceptions import (
     MetadataReadFailedError,
     ComparisonFailedError,
     InvalidPDFError,
+    PageOutOfRangeError,
+    TextInsertionFailedError,
+    ImageInsertionFailedError,
 )
 from app.services.organization_service import OrganizationService
 from app.services.conversion_service import ConversionService
@@ -503,3 +506,170 @@ class EditingService:
                 doc_a.close()
             if not doc_b.is_closed:
                 doc_b.close()
+
+    def add_text(
+        self,
+        pdf_path: Path,
+        output_path: Path,
+        text: str,
+        page_number: int = 1,
+        x: float = 72.0,
+        y: float = 72.0,
+        font_size: float = 16.0,
+        font: str = "helv",
+        opacity: float = 1.0,
+        color: str = "#000000",
+    ) -> Path:
+        """Insert custom text onto a designated page of a PDF document at specific coordinates.
+
+        Args:
+            pdf_path: Path to source PDF.
+            output_path: Destination path for edited PDF.
+            text: Text content to insert.
+            page_number: 1-indexed page number to place text on.
+            x: Horizontal coordinate in points from left margin.
+            y: Vertical coordinate in points from top margin.
+            font_size: Font size in points.
+            font: Font name (default: 'helv').
+            opacity: Opacity from 0.0 (transparent) to 1.0 (opaque).
+            color: Hex color string (e.g. '#000000').
+
+        Returns:
+            Path to the modified PDF document.
+        """
+        if not text or not str(text).strip():
+            raise TextInsertionFailedError("Text content cannot be empty.")
+
+        doc = OrganizationService.open_pdf_safely(pdf_path)
+        try:
+            total_pages = len(doc)
+            if page_number < 1 or page_number > total_pages:
+                raise PageOutOfRangeError(
+                    message=f"Requested page {page_number} is out of range. Document has {total_pages} page(s).",
+                    details={"requested_page": page_number, "total_pages": total_pages},
+                )
+
+            page = doc[page_number - 1]
+
+            # Parse color
+            rgb = (0.0, 0.0, 0.0)
+            if color and color.startswith("#") and len(color) in (4, 7):
+                try:
+                    c = color.lstrip("#")
+                    if len(c) == 3:
+                        c = "".join([char * 2 for char in c])
+                    r = int(c[0:2], 16) / 255.0
+                    g = int(c[2:4], 16) / 255.0
+                    b = int(c[4:6], 16) / 255.0
+                    rgb = (r, g, b)
+                except Exception:
+                    rgb = (0.0, 0.0, 0.0)
+
+            # Insert text cleanly with opacity
+            shape = page.new_shape()
+            shape.insert_text(
+                fitz.Point(x, y),
+                text,
+                fontsize=font_size,
+                fontname=font if font in ("helv", "times", "couri") else "helv",
+                color=rgb,
+            )
+            shape.finish(fill_opacity=max(0.0, min(1.0, opacity)), stroke_opacity=max(0.0, min(1.0, opacity)))
+            shape.commit()
+
+            doc.save(output_path, deflate=True)
+            logger.info(f"Inserted text onto page {page_number} of '{pdf_path.name}' -> '{output_path.name}'")
+            return output_path
+
+        except PDFToolkitException:
+            raise
+        except Exception as exc:
+            logger.exception(f"Failed to insert text onto '{pdf_path.name}': {exc}")
+            raise TextInsertionFailedError(
+                message=f"Failed to insert text onto PDF page: {str(exc)}",
+                details={"file": pdf_path.name, "page": page_number},
+            ) from exc
+        finally:
+            if not doc.is_closed:
+                doc.close()
+
+    def add_image(
+        self,
+        pdf_path: Path,
+        image_path: Path,
+        output_path: Path,
+        page_number: int = 1,
+        x: float = 72.0,
+        y: float = 72.0,
+        width: Optional[float] = None,
+        height: Optional[float] = None,
+        rotation: float = 0.0,
+    ) -> Path:
+        """Embed an image (PNG, JPG, JPEG) onto a specific PDF page.
+
+        Args:
+            pdf_path: Path to source PDF.
+            image_path: Path to image file to embed.
+            output_path: Destination path for edited PDF.
+            page_number: 1-indexed target page.
+            x: Horizontal position in points.
+            y: Vertical position in points.
+            width: Target width in points (optional).
+            height: Target height in points (optional).
+            rotation: Rotation in degrees (optional).
+
+        Returns:
+            Path to the modified PDF document.
+        """
+        ConversionService.validate_image_file(image_path)
+        doc = OrganizationService.open_pdf_safely(pdf_path)
+
+        try:
+            total_pages = len(doc)
+            if page_number < 1 or page_number > total_pages:
+                raise PageOutOfRangeError(
+                    message=f"Requested page {page_number} is out of range. Document has {total_pages} page(s).",
+                    details={"requested_page": page_number, "total_pages": total_pages},
+                )
+
+            page = doc[page_number - 1]
+
+            # Read and process image with PIL
+            with Image.open(image_path) as pil_img:
+                img_w, img_h = pil_img.size
+
+                # Auto-calculate dimensions if not explicitly set
+                target_w = width if (width and width > 0) else min(200.0, float(img_w))
+                if height and height > 0:
+                    target_h = height
+                else:
+                    aspect = img_h / img_w if img_w else 1.0
+                    target_h = target_w * aspect
+
+                # Handle arbitrary rotation if specified
+                processed_img = pil_img
+                if rotation != 0:
+                    processed_img = pil_img.rotate(-rotation, expand=True, resample=Image.BICUBIC)
+
+                img_bytes_io = io.BytesIO()
+                processed_img.save(img_bytes_io, format="PNG")
+                img_data = img_bytes_io.getvalue()
+
+            rect = fitz.Rect(x, y, x + target_w, y + target_h)
+            page.insert_image(rect, stream=img_data)
+
+            doc.save(output_path, deflate=True)
+            logger.info(f"Embedded image onto page {page_number} of '{pdf_path.name}' -> '{output_path.name}'")
+            return output_path
+
+        except PDFToolkitException:
+            raise
+        except Exception as exc:
+            logger.exception(f"Failed to embed image onto '{pdf_path.name}': {exc}")
+            raise ImageInsertionFailedError(
+                message=f"Failed to embed image onto PDF page: {str(exc)}",
+                details={"file": pdf_path.name, "page": page_number},
+            ) from exc
+        finally:
+            if not doc.is_closed:
+                doc.close()

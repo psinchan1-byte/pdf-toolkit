@@ -5,6 +5,7 @@ from .organization_service import OrganizationService
 from .conversion_service import ConversionService
 from .optimization_service import OptimizationService
 from .editing_service import EditingService
+from .security_service import SecurityService
 
 __all__ = [
     "HealthService",
@@ -12,6 +13,7 @@ __all__ = [
     "ConversionService",
     "OptimizationService",
     "EditingService",
+    "SecurityService",
 ]
 
 

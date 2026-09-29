@@ -5,6 +5,7 @@ from .organization import router as organization_router
 from .conversion import router as conversion_router
 from .optimization import router as optimization_router
 from .editing import router as editing_router
+from .security import router as security_router
 
 __all__ = [
     "health_router",
@@ -12,6 +13,7 @@ __all__ = [
     "conversion_router",
     "optimization_router",
     "editing_router",
+    "security_router",
 ]
 
 

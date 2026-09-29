@@ -378,3 +378,147 @@ class ComparisonFailedError(PDFToolkitException):
         )
 
 
+class InvalidPasswordError(PDFToolkitException):
+    """Raised when an incorrect password is provided to decrypt or unlock a PDF."""
+
+    def __init__(
+        self,
+        message: str = "The provided password is incorrect. Unable to decrypt document.",
+        details: Optional[Dict[str, Any]] = None,
+    ) -> None:
+        super().__init__(
+            message=message,
+            status_code=400,
+            error_code="INVALID_PASSWORD",
+            details=details,
+        )
+
+
+class PasswordMismatchError(PDFToolkitException):
+    """Raised when password confirmation does not match or password is empty."""
+
+    def __init__(
+        self,
+        message: str = "Passwords do not match or password is empty.",
+        details: Optional[Dict[str, Any]] = None,
+    ) -> None:
+        super().__init__(
+            message=message,
+            status_code=400,
+            error_code="PASSWORD_MISMATCH",
+            details=details,
+        )
+
+
+class OCREngineUnavailableError(PDFToolkitException):
+    """Raised when the OCR engine or language data is unavailable."""
+
+    def __init__(
+        self,
+        message: str = "OCR engine is currently unavailable in the execution environment.",
+        details: Optional[Dict[str, Any]] = None,
+    ) -> None:
+        super().__init__(
+            message=message,
+            status_code=500,
+            error_code="OCR_ENGINE_UNAVAILABLE",
+            details=details,
+        )
+
+
+class OCRFailedError(PDFToolkitException):
+    """Raised when an optical character recognition operation fails."""
+
+    def __init__(
+        self,
+        message: str = "Failed to perform optical character recognition on document.",
+        details: Optional[Dict[str, Any]] = None,
+    ) -> None:
+        super().__init__(
+            message=message,
+            status_code=500,
+            error_code="OCR_FAILED",
+            details=details,
+        )
+
+
+class NoOCRTextFoundError(PDFToolkitException):
+    """Raised when OCR completes but no recognizable text was detected."""
+
+    def __init__(
+        self,
+        message: str = "No recognizable text was found in the document during OCR processing.",
+        details: Optional[Dict[str, Any]] = None,
+    ) -> None:
+        super().__init__(
+            message=message,
+            status_code=400,
+            error_code="NO_OCR_TEXT_FOUND",
+            details=details,
+        )
+
+
+class HTMLConversionFailedError(PDFToolkitException):
+    """Raised when converting PDF to HTML fails."""
+
+    def __init__(
+        self,
+        message: str = "Failed to convert PDF document to HTML.",
+        details: Optional[Dict[str, Any]] = None,
+    ) -> None:
+        super().__init__(
+            message=message,
+            status_code=500,
+            error_code="HTML_CONVERSION_FAILED",
+            details=details,
+        )
+
+
+class MarkdownConversionFailedError(PDFToolkitException):
+    """Raised when converting PDF to Markdown fails."""
+
+    def __init__(
+        self,
+        message: str = "Failed to convert PDF document to Markdown.",
+        details: Optional[Dict[str, Any]] = None,
+    ) -> None:
+        super().__init__(
+            message=message,
+            status_code=500,
+            error_code="MARKDOWN_CONVERSION_FAILED",
+            details=details,
+        )
+
+
+class TextInsertionFailedError(PDFToolkitException):
+    """Raised when inserting text into a PDF document fails."""
+
+    def __init__(
+        self,
+        message: str = "Failed to insert text onto PDF page.",
+        details: Optional[Dict[str, Any]] = None,
+    ) -> None:
+        super().__init__(
+            message=message,
+            status_code=500,
+            error_code="TEXT_INSERTION_FAILED",
+            details=details,
+        )
+
+
+class ImageInsertionFailedError(PDFToolkitException):
+    """Raised when embedding an image into a PDF document fails."""
+
+    def __init__(
+        self,
+        message: str = "Failed to embed image onto PDF page.",
+        details: Optional[Dict[str, Any]] = None,
+    ) -> None:
+        super().__init__(
+            message=message,
+            status_code=500,
+            error_code="IMAGE_INSERTION_FAILED",
+            details=details,
+        )
+
+
