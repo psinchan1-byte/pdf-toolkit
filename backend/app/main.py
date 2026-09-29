@@ -14,6 +14,8 @@ from app.core.exceptions import PDFToolkitException
 from app.routes.health import router as health_router
 from app.routes.organization import router as organization_router
 from app.routes.conversion import router as conversion_router
+from app.routes.optimization import router as optimization_router
+from app.routes.editing import router as editing_router
 
 # Configure root logger
 logging.basicConfig(
@@ -58,6 +60,7 @@ def create_application() -> FastAPI:
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
         allow_headers=["*"],
+        expose_headers=["*"],
     )
 
     # -------------------------------------------------------------
@@ -136,6 +139,8 @@ def create_application() -> FastAPI:
     app.include_router(health_router, prefix=settings.api_prefix)
     app.include_router(organization_router, prefix=settings.api_prefix)
     app.include_router(conversion_router, prefix=settings.api_prefix)
+    app.include_router(optimization_router, prefix=settings.api_prefix)
+    app.include_router(editing_router, prefix=settings.api_prefix)
 
     @app.get("/", tags=["Root"])
     async def root():

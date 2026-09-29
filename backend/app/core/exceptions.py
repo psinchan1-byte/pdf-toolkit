@@ -265,3 +265,116 @@ class CannotDeleteAllPagesError(PDFToolkitException):
             details=details,
         )
 
+
+class InvalidWatermarkError(PDFToolkitException):
+    """Raised when watermark content (text or image) is invalid or missing."""
+
+    def __init__(
+        self,
+        message: str = "Invalid watermark specification.",
+        details: Optional[Dict[str, Any]] = None,
+    ) -> None:
+        super().__init__(
+            message=message,
+            status_code=400,
+            error_code="INVALID_WATERMARK",
+            details=details,
+        )
+
+
+class InvalidPositionError(PDFToolkitException):
+    """Raised when an invalid position is specified for watermark or page numbers."""
+
+    def __init__(
+        self,
+        message: str = "Invalid position specified.",
+        details: Optional[Dict[str, Any]] = None,
+    ) -> None:
+        super().__init__(
+            message=message,
+            status_code=400,
+            error_code="INVALID_POSITION",
+            details=details,
+        )
+
+
+class InvalidCompressionLevelError(PDFToolkitException):
+    """Raised when an invalid compression level is requested."""
+
+    def __init__(
+        self,
+        message: str = "Invalid compression level. Must be 'low', 'medium', or 'high'.",
+        details: Optional[Dict[str, Any]] = None,
+    ) -> None:
+        super().__init__(
+            message=message,
+            status_code=400,
+            error_code="INVALID_COMPRESSION_LEVEL",
+            details=details,
+        )
+
+
+class CompressionFailedError(PDFToolkitException):
+    """Raised when a document compression process fails."""
+
+    def __init__(
+        self,
+        message: str = "Document compression failed.",
+        details: Optional[Dict[str, Any]] = None,
+    ) -> None:
+        super().__init__(
+            message=message,
+            status_code=500,
+            error_code="COMPRESSION_FAILED",
+            details=details,
+        )
+
+
+class WatermarkFailedError(PDFToolkitException):
+    """Raised when applying a watermark fails."""
+
+    def __init__(
+        self,
+        message: str = "Failed to apply watermark.",
+        details: Optional[Dict[str, Any]] = None,
+    ) -> None:
+        super().__init__(
+            message=message,
+            status_code=500,
+            error_code="WATERMARK_FAILED",
+            details=details,
+        )
+
+
+class MetadataReadFailedError(PDFToolkitException):
+    """Raised when reading PDF metadata fails."""
+
+    def __init__(
+        self,
+        message: str = "Failed to read PDF metadata.",
+        details: Optional[Dict[str, Any]] = None,
+    ) -> None:
+        super().__init__(
+            message=message,
+            status_code=500,
+            error_code="METADATA_READ_FAILED",
+            details=details,
+        )
+
+
+class ComparisonFailedError(PDFToolkitException):
+    """Raised when PDF comparison fails."""
+
+    def __init__(
+        self,
+        message: str = "PDF comparison failed.",
+        details: Optional[Dict[str, Any]] = None,
+    ) -> None:
+        super().__init__(
+            message=message,
+            status_code=500,
+            error_code="COMPARISON_FAILED",
+            details=details,
+        )
+
+

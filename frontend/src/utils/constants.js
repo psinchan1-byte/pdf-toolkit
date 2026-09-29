@@ -181,7 +181,7 @@ export const TOOLS = [
   {
     id: "compress-pdf",
     name: "Compress PDF",
-    description: "Reduce PDF file size while maintaining the best possible visual clarity.",
+    description: "Reduce PDF file size with real PyMuPDF optimization while preserving visual fidelity.",
     category: "optimization",
     route: "/tools/compress-pdf",
     icon: "Minimize2",
@@ -191,7 +191,7 @@ export const TOOLS = [
     maxFiles: 1,
     actionLabel: "Compress PDF",
     options: [
-      { id: "compressionLevel", label: "Compression Level", type: "select", options: ["Recommended (Balanced Quality)", "High Compression (Smallest File)", "Low Compression (Highest Quality)"], default: "Recommended (Balanced Quality)" },
+      { id: "compressionLevel", label: "Compression Level", type: "select", options: ["Medium (Balanced)", "High (Maximum Compression)", "Low (Light Compression)"], default: "Medium (Balanced)" },
     ],
   },
 
@@ -212,33 +212,41 @@ export const TOOLS = [
     ],
   },
   {
-    id: "add-watermark",
+    id: "watermark",
     name: "Add Watermark",
-    description: "Stamp a custom text or logo watermark diagonally across all pages of your PDF.",
+    description: "Stamp a custom text or logo watermark with adjustable opacity, angle, and position.",
     category: "editing",
-    route: "/tools/add-watermark",
+    route: "/tools/watermark",
+    aliases: ["add-watermark"],
     icon: "Stamp",
     acceptedTypes: ["application/pdf"],
     maxFiles: 1,
     actionLabel: "Apply Watermark",
     options: [
       { id: "watermarkText", label: "Watermark Text", type: "text", default: "CONFIDENTIAL" },
-      { id: "opacity", label: "Opacity", type: "select", options: ["20% (Subtle)", "40% (Medium)", "70% (Prominent)"], default: "20% (Subtle)" },
+      { id: "position", label: "Position", type: "select", options: ["Center", "Top Left", "Top Center", "Top Right", "Bottom Left", "Bottom Center", "Bottom Right"], default: "Center" },
+      { id: "fontSize", label: "Font Size", type: "select", options: ["24", "36", "48", "60", "72"], default: "48" },
+      { id: "opacity", label: "Opacity", type: "select", options: ["20% (Subtle)", "30% (Standard)", "50% (Visible)", "80% (Bold)"], default: "30% (Standard)" },
+      { id: "rotation", label: "Rotation", type: "select", options: ["45° Diagonal", "0° Horizontal", "90° Vertical", "-45° Diagonal"], default: "45° Diagonal" },
+      { id: "targetPages", label: "Pages ('all' or e.g. 1-3, 5)", type: "text", default: "all" },
     ],
   },
   {
-    id: "add-page-numbers",
+    id: "page-numbers",
     name: "Add Page Numbers",
-    description: "Number the pages of your PDF with customizable numbering positions and formats.",
+    description: "Insert sequential page numbers into your PDF at customizable positions.",
     category: "editing",
-    route: "/tools/add-page-numbers",
+    route: "/tools/page-numbers",
+    aliases: ["add-page-numbers"],
     icon: "Hash",
     acceptedTypes: ["application/pdf"],
     maxFiles: 1,
-    actionLabel: "Add Numbers",
+    actionLabel: "Add Page Numbers",
     options: [
-      { id: "position", label: "Position", type: "select", options: ["Bottom Right", "Bottom Center", "Top Right"], default: "Bottom Right" },
-      { id: "format", label: "Format", type: "select", options: ["Page {n}", "Page {n} of {total}", "{n}"], default: "Page {n} of {total}" },
+      { id: "position", label: "Position", type: "select", options: ["Bottom Center", "Bottom Right", "Bottom Left", "Top Center", "Top Right", "Top Left"], default: "Bottom Center" },
+      { id: "fontSize", label: "Font Size", type: "select", options: ["9", "10", "11", "12", "14"], default: "10" },
+      { id: "startingNumber", label: "Starting Number", type: "text", default: "1" },
+      { id: "targetPages", label: "Pages ('all' or e.g. 1-3)", type: "text", default: "all" },
     ],
   },
   {
@@ -289,34 +297,31 @@ export const TOOLS = [
 
   // 6. Information
   {
-    id: "pdf-metadata",
+    id: "metadata",
     name: "PDF Metadata",
-    description: "Inspect, view, and modify document title, author, subject, and producer metadata.",
+    description: "Inspect genuine PDF metadata including Title, Author, Creator, Page Count, and Timestamps.",
     category: "information",
-    route: "/tools/pdf-metadata",
+    route: "/tools/metadata",
+    aliases: ["pdf-metadata"],
     icon: "Info",
     acceptedTypes: ["application/pdf"],
     maxFiles: 1,
-    actionLabel: "View & Edit Metadata",
-    options: [
-      { id: "readOnly", label: "Read-only Inspection", type: "checkbox", default: true },
-    ],
+    actionLabel: "Inspect Metadata",
+    options: [],
   },
 
   // 7. Comparison
   {
     id: "compare-pdf",
     name: "Compare PDF",
-    description: "Compare two versions of a PDF side-by-side to highlight visual and text differences.",
+    description: "Compare two versions of a PDF side-by-side to inspect page count, text differences, and metadata changes.",
     category: "comparison",
     route: "/tools/compare-pdf",
     icon: "Columns",
     acceptedTypes: ["application/pdf"],
     maxFiles: 2,
     actionLabel: "Compare Documents",
-    options: [
-      { id: "comparisonMode", label: "Highlight Differences", type: "select", options: ["Visual & Text", "Text Only"], default: "Visual & Text" },
-    ],
+    options: [],
   },
 
   // 8. OCR

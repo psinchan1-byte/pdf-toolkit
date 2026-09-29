@@ -6,6 +6,8 @@ from app.config import Settings, get_settings
 from app.services.health_service import HealthService
 from app.services.organization_service import OrganizationService
 from app.services.conversion_service import ConversionService
+from app.services.optimization_service import OptimizationService
+from app.services.editing_service import EditingService
 
 # Dependency Type Aliases
 SettingsDep = Annotated[Settings, Depends(get_settings)]
@@ -33,4 +35,21 @@ def get_conversion_service() -> ConversionService:
 
 
 ConversionServiceDep = Annotated[ConversionService, Depends(get_conversion_service)]
+
+
+def get_optimization_service() -> OptimizationService:
+    """Provide OptimizationService instance."""
+    return OptimizationService()
+
+
+OptimizationServiceDep = Annotated[OptimizationService, Depends(get_optimization_service)]
+
+
+def get_editing_service() -> EditingService:
+    """Provide EditingService instance."""
+    return EditingService()
+
+
+EditingServiceDep = Annotated[EditingService, Depends(get_editing_service)]
+
 

@@ -8,7 +8,7 @@
 [![React](https://img.shields.io/badge/React-19-61DAFB?style=flat&logo=react&logoColor=black)](https://react.dev)
 [![Vite](https://img.shields.io/badge/Vite-6+-646CFF?style=flat&logo=vite&logoColor=white)](https://vitejs.dev)
 [![TailwindCSS](https://img.shields.io/badge/Tailwind-3.4+-38B2AC?style=flat&logo=tailwind-css&logoColor=white)](https://tailwindcss.com)
-[![Pytest](https://img.shields.io/badge/Tests-39%20Passed-brightgreen)](https://docs.pytest.org)
+[![Pytest](https://img.shields.io/badge/Tests-66%20Passed-brightgreen)](https://docs.pytest.org)
 
 ---
 
@@ -16,8 +16,8 @@
 
 **PDF Toolkit** is a modern, modular, production-ready SaaS application designed for high-performance and secure PDF document manipulation. Built with a robust **FastAPI (Python 3.11+)** backend and a **React 19 + Vite + Tailwind CSS** frontend, the platform provides an intuitive, responsive user experience backed by strict zero-trust file security.
 
-> **Phase 3 Status — PDF Conversion Engine Operational:**  
-> Phase 1 architecture, Phase 2 PDF Organization tools (**Merge**, **Split**, **Extract Pages**, **Delete Pages**, **Rotate**, and **Reorder Pages**), and Phase 3 PDF Conversion tools (**JPG/PNG to PDF**, **PDF to JPG/PNG**, and **PDF to Text**) are fully implemented with real **PyMuPDF** and **Pillow** processing engines, 39 automated tests, live preview grids, and zero-trust file sandboxes.
+> **Phase 4 Status — PDF Optimization, Watermarking, Page Numbers, Metadata & Comparison Operational:**  
+> Phase 1 architecture, Phase 2 PDF Organization tools (**Merge**, **Split**, **Extract Pages**, **Delete Pages**, **Rotate**, and **Reorder Pages**), Phase 3 PDF Conversion tools (**JPG/PNG to PDF**, **PDF to JPG/PNG**, and **PDF to Text**), and Phase 4 PDF Optimization & Editing tools (**Compress PDF**, **Watermark PDF**, **Add Page Numbers**, **PDF Metadata**, and **Compare PDF**) are fully implemented with real **PyMuPDF**, **ReportLab**, and **Pillow** processing engines, 66 automated tests, live preview grids, and zero-trust file sandboxes.
 
 
 ---
@@ -536,10 +536,168 @@ The parsing engine supports flexible, human-friendly range syntax across Extract
 
 ---
 
-## 🔮 Future Improvements (Phase 4 Roadmap)
+## ⚡ Phase 4 Tools & REST API Documentation
 
-1. **PDF Security & Optimization:** Document password protection, permission restriction, and lossless stream compression.
-2. **PDF Editing Tools:** Watermarking, text stamping, and page number stamping.
-3. **OCR Engine:** Tesseract OCR integration for scanned PDFs and image-based documents.
+Phase 4 introduces real PDF optimization, watermark stamping, page numbering, metadata inspection, and comparative diffing.
+
+### 1. Compress PDF
+- **Endpoint:** `POST /api/pdf/compress`
+- **Method:** `POST` (multipart/form-data)
+- **Parameters:**
+  - `file`: PDF document (max 50 MB)
+  - `compression_level`: Optimization intensity (`low`, `medium`, or `high`, default: `medium`)
+- **Optimization Strategy:**
+  - Performs **real PDF stream and image optimization** using PyMuPDF `rewrite_images` with deflate compression, font subsetting, and dead-object garbage collection (`garbage=4`).
+  - `low`: DPI target 200, JPEG quality 85.
+  - `medium`: DPI target 150, JPEG quality 70 (balanced visual fidelity).
+  - `high`: DPI target 100, JPEG quality 50 (maximum file size reduction).
+- **Size Metrics Headers:**
+  - Returns `compressed.pdf` with genuine size information in response headers:
+    - `X-Original-Size`: Uncompressed file size in bytes.
+    - `X-Compressed-Size`: Resulting file size in bytes.
+    - `X-Reduction-Percentage`: Percentage reduction (e.g. `99.34%`).
+- **Minimal / Zero Reduction Handling:**
+  - If compression does not reduce the file size (e.g. text-only PDFs or already-optimized files), the server safely returns the valid document and reports `0.00%` reduction. File sizes are never faked.
+- **Example cURL Request:**
+```bash
+curl -X POST http://localhost:8000/api/pdf/compress \
+  -F "file=@presentation.pdf" \
+  -F "compression_level=high" \
+  --output compressed.pdf
+```
+
+---
+
+### 2. Add Watermark
+- **Endpoint:** `POST /api/pdf/watermark`
+- **Method:** `POST` (multipart/form-data)
+- **Parameters:**
+  - `file`: PDF document (max 50 MB)
+  - `text`: Custom watermark text string (e.g. `CONFIDENTIAL`, `DRAFT`)
+  - `image`: Optional watermark image file (PNG, JPG, JPEG)
+  - `font_size`: Point size (e.g. `24`, `36`, `48`, `60`, `72`, default: `48`)
+  - `opacity`: Alpha transparency between `0.0` and `1.0` (default: `0.3`)
+  - `rotation`: Custom rotation angle in degrees (e.g. `45`, `0`, `90`, `-45`, default: `45`)
+  - `position`: Alignment placement (`top-left`, `top-center`, `top-right`, `center`, `bottom-left`, `bottom-center`, `bottom-right`, default: `center`)
+  - `pages`: Target pages (`all` or selected range syntax such as `1`, `1-3`, `1,3,5`, default: `all`)
+- **Rendering Mechanism:**
+  - Uses PyMuPDF vector drawing primitives (`new_shape`, `insert_text`, `morph` transformation matrix) to stamp watermarks at arbitrary angles with smooth alpha transparency without rasterizing existing document pages.
+- **Example cURL Request:**
+```bash
+curl -X POST http://localhost:8000/api/pdf/watermark \
+  -F "file=@contract.pdf" \
+  -F "text=CONFIDENTIAL" \
+  -F "position=center" \
+  -F "opacity=0.3" \
+  -F "rotation=45" \
+  -F "pages=all" \
+  --output watermarked.pdf
+```
+
+---
+
+### 3. Add Page Numbers
+- **Endpoint:** `POST /api/pdf/page-numbers`
+- **Method:** `POST` (multipart/form-data)
+- **Parameters:**
+  - `file`: PDF document (max 50 MB)
+  - `position`: Page location (`top-left`, `top-center`, `top-right`, `bottom-left`, `bottom-center`, `bottom-right`, default: `bottom-center`)
+  - `font_size`: Numbering font size (default: `10`)
+  - `starting_number`: Initial numbering offset (default: `1`)
+  - `pages`: Target pages (`all` or range syntax such as `1-3`, default: `all`)
+- **Output:** Returns `numbered.pdf` with clean, non-destructive page numbering (`Page 1`, `Page 2`, etc.).
+- **Example cURL Request:**
+```bash
+curl -X POST http://localhost:8000/api/pdf/page-numbers \
+  -F "file=@manual.pdf" \
+  -F "position=bottom-center" \
+  -F "starting_number=1" \
+  -F "pages=all" \
+  --output numbered.pdf
+```
+
+---
+
+### 4. PDF Metadata
+- **Endpoint:** `POST /api/pdf/metadata`
+- **Method:** `POST` (multipart/form-data)
+- **Parameters:**
+  - `file`: PDF document (max 50 MB)
+- **Output:** Structured JSON containing authentic PDF properties:
+  - `File Name`
+  - `File Size` (bytes and formatted string)
+  - `Number of Pages`
+  - `PDF Version`
+  - `Author`
+  - `Title`
+  - `Creator`
+  - `Creation Date`
+  - `Modification Date`
+- **Missing Field Fallback:**
+  - Any metadata property not present in the document returns `"Not available"`. No fake or invented values.
+- **Example cURL Request:**
+```bash
+curl -X POST http://localhost:8000/api/pdf/metadata \
+  -F "file=@document.pdf"
+```
+
+---
+
+### 5. Compare PDF
+- **Endpoint:** `POST /api/pdf/compare`
+- **Method:** `POST` (multipart/form-data)
+- **Parameters:**
+  - `file_a`: First PDF document (PDF A)
+  - `file_b`: Second PDF document (PDF B)
+- **Output:** Structured comparison JSON:
+  ```json
+  {
+    "success": true,
+    "identical": false,
+    "summary": "Differences detected between PDF A and PDF B",
+    "page_count": {
+      "pdf_a": 2,
+      "pdf_b": 3,
+      "different": true
+    },
+    "text_differences": [
+      {
+        "page_number": 1,
+        "diff_lines": [
+          "--- PDF A (Page 1)",
+          "+++ PDF B (Page 1)",
+          "@@ -1 +1 @@",
+          "-Original clause",
+          "+Amended clause"
+        ]
+      }
+    ],
+    "metadata_differences": [
+      {
+        "field": "Title",
+        "pdf_a": "Draft v1",
+        "pdf_b": "Release v2"
+      }
+    ]
+  }
+  ```
+- **Comparison Scope & Limitations:**
+  - > ⚠️ **Explicit Technical Notice:** PDF comparison evaluates **structural page count, extractable text differences (via unified diff), and document metadata**. It is **NOT a pixel-perfect visual raster diff**. Visual comparison of non-text raster graphics is outside technical feasibility without rendering raster overhead.
+  - Returns `"No differences detected"` when documents are identical.
+- **Example cURL Request:**
+```bash
+curl -X POST http://localhost:8000/api/pdf/compare \
+  -F "file_a=@contract_v1.pdf" \
+  -F "file_b=@contract_v2.pdf"
+```
+
+---
+
+## 🔮 Future Improvements (Phase 5 Roadmap)
+
+1. **PDF Security:** Document encryption with user & owner passwords, printing and copying permission locks (`Protect PDF`), and password removal (`Unlock PDF`).
+2. **Interactive Annotations & Content:** Free-form text block insertion (`Add Text`) and stamp/image embedding (`Add Image`).
+3. **OCR Engine:** Tesseract OCR integration for non-searchable scanned PDFs and image-based documents.
+
 
 

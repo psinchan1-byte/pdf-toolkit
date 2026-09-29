@@ -6,7 +6,9 @@ import { ArrowLeft, AlertCircle } from "lucide-react";
 
 export function ToolDetailPage() {
   const { toolId } = useParams();
-  const tool = TOOLS.find((t) => t.id === toolId);
+  const tool = TOOLS.find(
+    (t) => t.id === toolId || t.aliases?.includes(toolId) || t.route === `/tools/${toolId}`
+  );
 
   if (!tool) {
     return (

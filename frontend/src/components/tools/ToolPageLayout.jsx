@@ -22,6 +22,11 @@ import {
   imageToPDF,
   pdfToImage,
   pdfToText,
+  compressPDF,
+  watermarkPDF,
+  addPageNumbers,
+  getPDFMetadata,
+  comparePDFs,
   downloadBlob,
 } from "../../services/api";
 import {
@@ -34,7 +39,20 @@ import {
   Download,
   RotateCcw,
   FileText,
+  Minimize2,
+  Stamp,
+  Hash,
+  Info,
+  Columns,
 } from "lucide-react";
+
+const formatBytes = (bytes) => {
+  if (bytes === 0 || !bytes) return "0 Bytes";
+  const k = 1024;
+  const sizes = ["Bytes", "KB", "MB", "GB"];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
+};
 
 export function ToolPageLayout({ tool }) {
   const { success, warning, info, error: toastError } = useToast();
@@ -54,7 +72,18 @@ export function ToolPageLayout({ tool }) {
     "pdf-to-text",
   ].includes(tool.id);
 
-  const isActiveTool = isOrgTool || isConversionTool;
+  const isPhase4Tool = [
+    "compress-pdf",
+    "watermark",
+    "add-watermark",
+    "page-numbers",
+    "add-page-numbers",
+    "metadata",
+    "pdf-metadata",
+    "compare-pdf",
+  ].includes(tool.id);
+
+  const isActiveTool = isOrgTool || isConversionTool || isPhase4Tool;
 
   const [files, setFiles] = useState([]);
   const [options, setOptions] = useState({});
@@ -65,6 +94,11 @@ export function ToolPageLayout({ tool }) {
   // PDF to Text specialized state
   const [extractedText, setExtractedText] = useState("");
   const [isCopied, setIsCopied] = useState(false);
+
+  // Phase 4 specialized states
+  const [compressionStats, setCompressionStats] = useState(null);
+  const [pdfMetadata, setPdfMetadata] = useState(null);
+  const [comparisonResult, setComparisonResult] = useState(null);
 
   // Page inspection and interactive preview state
   const [pageThumbnails, setPageThumbnails] = useState([]);
@@ -88,6 +122,9 @@ export function ToolPageLayout({ tool }) {
     setDownloadInfo(null);
     setExtractedText("");
     setIsCopied(false);
+    setCompressionStats(null);
+    setPdfMetadata(null);
+    setComparisonResult(null);
     setPageThumbnails([]);
     setTotalPages(0);
     setSelectedPages([]);
@@ -106,6 +143,10 @@ export function ToolPageLayout({ tool }) {
         "reorder-pages",
         "pdf-to-image",
         "pdf-to-text",
+        "watermark",
+        "add-watermark",
+        "page-numbers",
+        "add-page-numbers",
       ].includes(tool.id)
     ) {
       let isSubscribed = true;
@@ -184,6 +225,9 @@ export function ToolPageLayout({ tool }) {
     setDownloadInfo(null);
     setExtractedText("");
     setIsCopied(false);
+    setCompressionStats(null);
+    setPdfMetadata(null);
+    setComparisonResult(null);
     setPageThumbnails([]);
     setTotalPages(0);
     setSelectedPages([]);
@@ -208,6 +252,8 @@ export function ToolPageLayout({ tool }) {
         setSelectedPages([]);
         setOptions((prev) => ({ ...prev, selectedPages: "" }));
       }
+    } else if (["watermark", "add-watermark", "page-numbers", "add-page-numbers"].includes(tool.id) && key === "targetPages") {
+      parseAndSetSelectedPages(value);
     }
   };
 
@@ -260,6 +306,11 @@ export function ToolPageLayout({ tool }) {
         ...prev,
         selectedPages: rangeString,
         pageSelection: updated.length > 0 ? "Selected pages" : "All pages",
+      }));
+    } else if (["watermark", "add-watermark", "page-numbers", "add-page-numbers"].includes(tool.id)) {
+      setOptions((prev) => ({
+        ...prev,
+        targetPages: updated.length > 0 ? rangeString : "all",
       }));
     }
   };
@@ -398,6 +449,84 @@ export function ToolPageLayout({ tool }) {
         setExtractedText(textContent);
         resultBlob = new Blob([textContent], { type: "text/plain;charset=utf-8" });
         targetFilename = textResponse.filename || "extracted_text.txt";
+      } else if (tool.id === "compress-pdf") {
+        const levelMap = {
+          "Medium (Balanced)": "medium",
+          "High (Maximum Compression)": "high",
+          "Low (Light Compression)": "low",
+        };
+        const level = levelMap[options.compressionLevel] || "medium";
+        resultBlob = await compressPDF(files[0], { compressionLevel: level });
+        targetFilename = "compressed.pdf";
+        setCompressionStats({
+          originalSize: resultBlob.originalSize || files[0].size,
+          compressedSize: resultBlob.compressedSize || resultBlob.size,
+          reductionPercentage: resultBlob.reductionPercentage || "0.00%",
+        });
+      } else if (tool.id === "watermark" || tool.id === "add-watermark") {
+        const posMap = {
+          "Center": "center",
+          "Top Left": "top-left",
+          "Top Center": "top-center",
+          "Top Right": "top-right",
+          "Bottom Left": "bottom-left",
+          "Bottom Center": "bottom-center",
+          "Bottom Right": "bottom-right",
+        };
+        const opacityMap = {
+          "20% (Subtle)": 0.2,
+          "30% (Standard)": 0.3,
+          "50% (Visible)": 0.5,
+          "80% (Bold)": 0.8,
+        };
+        const rotMap = {
+          "45° Diagonal": 45,
+          "0° Horizontal": 0,
+          "90° Vertical": 90,
+          "-45° Diagonal": -45,
+        };
+        resultBlob = await watermarkPDF(files[0], {
+          text: options.watermarkText || "CONFIDENTIAL",
+          position: posMap[options.position] || "center",
+          fontSize: parseInt(options.fontSize, 10) || 48,
+          opacity: opacityMap[options.opacity] ?? 0.3,
+          rotation: rotMap[options.rotation] ?? 45,
+          pages: options.targetPages || (selectedPages.length > 0 ? selectedPages.join(", ") : "all"),
+        });
+        targetFilename = "watermarked.pdf";
+      } else if (tool.id === "page-numbers" || tool.id === "add-page-numbers") {
+        const posMap = {
+          "Bottom Center": "bottom-center",
+          "Bottom Right": "bottom-right",
+          "Bottom Left": "bottom-left",
+          "Top Center": "top-center",
+          "Top Right": "top-right",
+          "Top Left": "top-left",
+        };
+        resultBlob = await addPageNumbers(files[0], {
+          position: posMap[options.position] || "bottom-center",
+          fontSize: parseInt(options.fontSize, 10) || 10,
+          startingNumber: parseInt(options.startingNumber, 10) || 1,
+          pages: options.targetPages || (selectedPages.length > 0 ? selectedPages.join(", ") : "all"),
+        });
+        targetFilename = "numbered.pdf";
+      } else if (tool.id === "metadata" || tool.id === "pdf-metadata") {
+        const metaRes = await getPDFMetadata(files[0]);
+        setPdfMetadata(metaRes.metadata);
+        setStage("completed");
+        success("Document metadata extracted successfully.", "Metadata Ready");
+        return;
+      } else if (tool.id === "compare-pdf") {
+        if (files.length < 2) {
+          toastError("Please select both PDF A and PDF B to compare.", "Two Files Required");
+          setStage("idle");
+          return;
+        }
+        const cmpRes = await comparePDFs(files[0], files[1]);
+        setComparisonResult(cmpRes.comparison || cmpRes);
+        setStage("completed");
+        success("Document comparison completed.", "Comparison Ready");
+        return;
       }
 
       const downloadUrl = window.URL.createObjectURL(resultBlob);
@@ -431,6 +560,14 @@ export function ToolPageLayout({ tool }) {
       "image-to-pdf": "Converting images into clean PDF pages...",
       "pdf-to-image": "Rendering high-resolution document images...",
       "pdf-to-text": "Extracting document text and preserving layout...",
+      "compress-pdf": "Optimizing PDF streams and compressing resources...",
+      "watermark": "Applying watermark across requested pages...",
+      "add-watermark": "Applying watermark across requested pages...",
+      "page-numbers": "Stamping sequential page numbers...",
+      "add-page-numbers": "Stamping sequential page numbers...",
+      "metadata": "Inspecting document metadata and properties...",
+      "pdf-metadata": "Inspecting document metadata and properties...",
+      "compare-pdf": "Analyzing page structures, text content, and metadata...",
     };
     return map[tool.id] || "Processing document...";
   };
@@ -450,7 +587,7 @@ export function ToolPageLayout({ tool }) {
             </span>
           </div>
           <span className="hidden sm:inline-flex text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400">
-            {isOrgTool ? "Phase 2 Engine" : "Phase 3 Engine"}
+            {isOrgTool ? "Phase 2 Engine" : isConversionTool ? "Phase 3 Engine" : "Phase 4 Engine"}
           </span>
         </div>
       ) : (
@@ -546,12 +683,27 @@ export function ToolPageLayout({ tool }) {
                 />
               )}
 
+              {["watermark", "add-watermark", "page-numbers", "add-page-numbers"].includes(tool.id) && pageThumbnails.length > 0 && (
+                <PagePreviewGrid
+                  pages={pageThumbnails}
+                  mode="select"
+                  actionType="select"
+                  selectedPages={selectedPages}
+                  onTogglePage={handleTogglePage}
+                  isLoading={isLoadingPreviews}
+                />
+              )}
+
               {tool.id !== "reorder-pages" &&
                 tool.id !== "extract-pages" &&
                 tool.id !== "delete-pages" &&
                 tool.id !== "rotate-pdf" &&
                 tool.id !== "pdf-to-image" &&
-                tool.id !== "pdf-to-text" && <FilePreview file={files[0]} />}
+                tool.id !== "pdf-to-text" &&
+                tool.id !== "watermark" &&
+                tool.id !== "add-watermark" &&
+                tool.id !== "page-numbers" &&
+                tool.id !== "add-page-numbers" && <FilePreview file={files[0]} />}
             </>
           )}
 
@@ -636,8 +788,266 @@ export function ToolPageLayout({ tool }) {
             </div>
           )}
 
+          {/* Compress PDF Specialized Result Card */}
+          {stage === "completed" && tool.id === "compress-pdf" && compressionStats && (
+            <div className="p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl space-y-6 shadow-sm animate-fade-in">
+              <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                    <Minimize2 className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                      PDF Optimized Successfully!
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Real PyMuPDF stream and resource optimization applied
+                    </p>
+                  </div>
+                </div>
+                <div className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+                  {compressionStats.reductionPercentage} Reduction
+                </div>
+              </div>
+
+              {/* Metric Cards Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800">
+                  <span className="text-xs font-medium text-slate-500 block mb-1">Original Size</span>
+                  <span className="text-xl font-bold text-slate-900 dark:text-white">
+                    {formatBytes(compressionStats.originalSize)}
+                  </span>
+                </div>
+                <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800">
+                  <span className="text-xs font-medium text-slate-500 block mb-1">Compressed Size</span>
+                  <span className="text-xl font-bold text-emerald-600 dark:text-emerald-400">
+                    {formatBytes(compressionStats.compressedSize)}
+                  </span>
+                </div>
+                <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800">
+                  <span className="text-xs font-medium text-slate-500 block mb-1">Reduction</span>
+                  <span className="text-xl font-bold text-indigo-600 dark:text-indigo-400">
+                    {compressionStats.reductionPercentage}
+                  </span>
+                </div>
+              </div>
+
+              {parseFloat(compressionStats.reductionPercentage) <= 0 && (
+                <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900 text-blue-700 dark:text-blue-300 text-xs">
+                  This document was already optimized. Document validity is preserved with minimal or zero size reduction.
+                </div>
+              )}
+
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setStage("idle");
+                    setDownloadInfo(null);
+                    setCompressionStats(null);
+                  }}
+                  className="text-xs text-slate-500"
+                >
+                  <RotateCcw className="w-3.5 h-3.5 mr-1.5" />
+                  Compress Another Document
+                </Button>
+
+                <Button
+                  size="md"
+                  onClick={() => {
+                    if (downloadInfo) downloadBlob(downloadInfo.blob, downloadInfo.filename);
+                  }}
+                  className="gap-2 px-6"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>Download Compressed PDF</span>
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* Metadata Inspection Specialized Card */}
+          {stage === "completed" && (tool.id === "metadata" || tool.id === "pdf-metadata") && pdfMetadata && (
+            <div className="p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl space-y-6 shadow-sm animate-fade-in">
+              <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                    <Info className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                      Document Metadata Information
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Authentic document properties inspected from PDF file
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                {[
+                  { label: "File Name", value: pdfMetadata.file_name },
+                  { label: "File Size", value: pdfMetadata.file_size_formatted || formatBytes(pdfMetadata.file_size) },
+                  { label: "Number of Pages", value: pdfMetadata.number_of_pages ?? pdfMetadata.page_count },
+                  { label: "PDF Version", value: pdfMetadata.pdf_version },
+                  { label: "Title", value: pdfMetadata.title },
+                  { label: "Author", value: pdfMetadata.author },
+                  { label: "Creator", value: pdfMetadata.creator },
+                  { label: "Creation Date", value: pdfMetadata.creation_date },
+                  { label: "Modification Date", value: pdfMetadata.modification_date },
+                ].map((item, idx) => (
+                  <div
+                    key={idx}
+                    className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800/80 flex flex-col gap-1"
+                  >
+                    <span className="text-[11px] font-semibold tracking-wider uppercase text-slate-400 dark:text-slate-500">
+                      {item.label}
+                    </span>
+                    <span className={`text-sm font-medium ${item.value === "Not available" || !item.value ? "text-slate-400 italic" : "text-slate-800 dark:text-slate-200"}`}>
+                      {item.value || "Not available"}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex justify-end pt-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setStage("idle");
+                    setPdfMetadata(null);
+                  }}
+                  className="text-xs text-slate-500"
+                >
+                  <RotateCcw className="w-3.5 h-3.5 mr-1.5" />
+                  Inspect Another Document
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* Compare PDF Specialized Result Card */}
+          {stage === "completed" && tool.id === "compare-pdf" && comparisonResult && (
+            <div className="p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl space-y-6 shadow-sm animate-fade-in">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
+                <div className="flex items-center gap-3">
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${comparisonResult.identical ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400" : "bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400"}`}>
+                    <Columns className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                      {comparisonResult.identical ? "No differences detected" : "Document Differences Detected"}
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      {comparisonResult.summary}
+                    </p>
+                  </div>
+                </div>
+                <span className={`px-3 py-1 rounded-full text-xs font-bold border ${comparisonResult.identical ? "bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950 dark:text-emerald-400 dark:border-emerald-800" : "bg-amber-50 text-amber-700 border-amber-300 dark:bg-amber-950 dark:text-amber-400 dark:border-amber-800"}`}>
+                  {comparisonResult.identical ? "Identical" : "Differences Found"}
+                </span>
+              </div>
+
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 text-xs text-slate-500 leading-relaxed">
+                <strong>Technical Scope:</strong> Comparison evaluates structural page count, extractable text differences, and document metadata properties. It is not a pixel-perfect visual raster diff.
+              </div>
+
+              {/* Page Count Comparison */}
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  Page Count
+                </span>
+                <div className="flex items-center gap-6 text-sm">
+                  <div>
+                    <span className="font-semibold text-slate-700 dark:text-slate-300">PDF A: </span>
+                    <span className="font-mono font-bold text-slate-900 dark:text-white">{comparisonResult.page_count?.pdf_a} pages</span>
+                  </div>
+                  <div>
+                    <span className="font-semibold text-slate-700 dark:text-slate-300">PDF B: </span>
+                    <span className="font-mono font-bold text-slate-900 dark:text-white">{comparisonResult.page_count?.pdf_b} pages</span>
+                  </div>
+                  <span className={`text-xs px-2 py-0.5 rounded font-medium ${comparisonResult.page_count?.different ? "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300" : "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300"}`}>
+                    {comparisonResult.page_count?.different ? "Different Count" : "Matches"}
+                  </span>
+                </div>
+              </div>
+
+              {/* Metadata Differences */}
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-3">
+                <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  Metadata Differences
+                </span>
+                {(!comparisonResult.metadata_differences || comparisonResult.metadata_differences.length === 0) ? (
+                  <p className="text-xs text-slate-500 italic">No metadata differences detected.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {comparisonResult.metadata_differences.map((m, idx) => (
+                      <div key={idx} className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <span className="font-bold text-slate-700 dark:text-slate-300">{m.field}:</span>
+                        <div className="flex items-center gap-3">
+                          <span className="text-rose-600 dark:text-rose-400 line-through">PDF A: {m.pdf_a}</span>
+                          <span className="text-slate-400">→</span>
+                          <span className="text-emerald-600 dark:text-emerald-400 font-semibold">PDF B: {m.pdf_b}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Text Differences */}
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-3">
+                <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  Text Differences
+                </span>
+                {(!comparisonResult.text_differences || comparisonResult.text_differences.length === 0) ? (
+                  <p className="text-xs text-slate-500 italic">No text differences detected.</p>
+                ) : (
+                  <div className="space-y-4 max-h-96 overflow-y-auto pr-1">
+                    {comparisonResult.text_differences.map((td, idx) => (
+                      <div key={idx} className="p-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
+                        <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400">
+                          Page {td.page_number}
+                        </span>
+                        <pre className="p-2.5 rounded bg-slate-950 text-slate-200 font-mono text-xs whitespace-pre-wrap overflow-x-auto leading-relaxed">
+                          {td.diff_lines?.length > 0
+                            ? td.diff_lines.join("\n")
+                            : `PDF A text differs from PDF B on page ${td.page_number}.`}
+                        </pre>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex justify-end pt-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setStage("idle");
+                    setComparisonResult(null);
+                  }}
+                  className="text-xs text-slate-500"
+                >
+                  <RotateCcw className="w-3.5 h-3.5 mr-1.5" />
+                  Compare Another Pair
+                </Button>
+              </div>
+            </div>
+          )}
+
           {/* Standard Success State with Download Action for file results */}
-          {stage === "completed" && tool.id !== "pdf-to-text" && downloadInfo && (
+          {stage === "completed" &&
+            tool.id !== "pdf-to-text" &&
+            tool.id !== "compress-pdf" &&
+            tool.id !== "metadata" &&
+            tool.id !== "pdf-metadata" &&
+            tool.id !== "compare-pdf" &&
+            downloadInfo && (
             <SuccessState
               title="Document Ready!"
               message={`Successfully generated "${downloadInfo.filename}". Click below to download.`}

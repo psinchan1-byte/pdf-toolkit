@@ -14,7 +14,21 @@ const apiClient = axios.create({
 
 // Intercept responses for consistent error sanitization
 apiClient.interceptors.response.use(
-  (response) => response.data,
+  (response) => {
+    // If response is a Blob, attach custom optimization headers if available
+    if (response.data instanceof Blob && response.headers) {
+      if (response.headers["x-original-size"]) {
+        response.data.originalSize = parseInt(response.headers["x-original-size"], 10);
+      }
+      if (response.headers["x-compressed-size"]) {
+        response.data.compressedSize = parseInt(response.headers["x-compressed-size"], 10);
+      }
+      if (response.headers["x-reduction-percentage"]) {
+        response.data.reductionPercentage = response.headers["x-reduction-percentage"];
+      }
+    }
+    return response.data;
+  },
   async (error) => {
     // Network / server connection failure
     if (!error.response) {
@@ -228,5 +242,97 @@ export const pdfToText = async (file, options = {}) => {
   return await apiClient.post("/pdf/pdf-to-text", formData);
 };
 
+// -------------------------------------------------------------
+// Phase 4: Optimization, Watermark, Page Numbers, Metadata & Compare
+// -------------------------------------------------------------
+
+/**
+ * Compress PDF document using PyMuPDF optimization.
+ */
+export const compressPDF = async (file, options = {}) => {
+  const formData = new FormData();
+  formData.append("file", file);
+  const level = (options.compressionLevel || "medium").toLowerCase();
+  formData.append("compression_level", level);
+  return await apiClient.post("/pdf/compress", formData, {
+    responseType: "blob",
+  });
+};
+
+/**
+ * Apply text or image watermark to PDF pages.
+ */
+export const watermarkPDF = async (file, options = {}) => {
+  const formData = new FormData();
+  formData.append("file", file);
+  if (options.text) {
+    formData.append("text", options.text);
+  }
+  if (options.image) {
+    formData.append("image", options.image);
+  }
+  if (options.fontSize) {
+    formData.append("font_size", options.fontSize.toString());
+  }
+  if (options.opacity !== undefined && options.opacity !== null) {
+    formData.append("opacity", options.opacity.toString());
+  }
+  if (options.rotation !== undefined && options.rotation !== null) {
+    formData.append("rotation", options.rotation.toString());
+  }
+  if (options.position) {
+    formData.append("position", options.position.toLowerCase());
+  }
+  if (options.pages) {
+    formData.append("pages", options.pages);
+  }
+  return await apiClient.post("/pdf/watermark", formData, {
+    responseType: "blob",
+  });
+};
+
+/**
+ * Insert sequential page numbering onto PDF pages.
+ */
+export const addPageNumbers = async (file, options = {}) => {
+  const formData = new FormData();
+  formData.append("file", file);
+  if (options.position) {
+    formData.append("position", options.position.toLowerCase());
+  }
+  if (options.fontSize) {
+    formData.append("font_size", options.fontSize.toString());
+  }
+  if (options.startingNumber !== undefined && options.startingNumber !== null) {
+    formData.append("starting_number", options.startingNumber.toString());
+  }
+  if (options.pages) {
+    formData.append("pages", options.pages);
+  }
+  return await apiClient.post("/pdf/page-numbers", formData, {
+    responseType: "blob",
+  });
+};
+
+/**
+ * Inspect PDF document metadata.
+ */
+export const getPDFMetadata = async (file) => {
+  const formData = new FormData();
+  formData.append("file", file);
+  return await apiClient.post("/pdf/metadata", formData);
+};
+
+/**
+ * Compare two PDF files across page counts, text differences, and metadata.
+ */
+export const comparePDFs = async (fileA, fileB) => {
+  const formData = new FormData();
+  formData.append("file_a", fileA);
+  formData.append("file_b", fileB);
+  return await apiClient.post("/pdf/compare", formData);
+};
+
 export default apiClient;
+
 
