@@ -6,11 +6,11 @@ export function OptionsPanel({ options = [], values = {}, onChange, className = 
 
   return (
     <div
-      className={`p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm space-y-4 ${className}`}
+      className={`p-6 bg-white dark:bg-[#12302E] border border-[#D5E3E1] dark:border-[#1F4A47] rounded-2xl shadow-subtle space-y-4 ${className}`}
     >
-      <div className="flex items-center gap-2 pb-3 border-b border-slate-100 dark:border-slate-800 text-slate-800 dark:text-slate-100">
-        <SlidersHorizontal className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-        <h3 className="text-sm font-bold uppercase tracking-wider">Tool Options</h3>
+      <div className="flex items-center gap-2 pb-3 border-b border-[#D5E3E1] dark:border-[#1F4A47] text-[#0F172A] dark:text-[#E6F4F2]">
+        <SlidersHorizontal className="w-4 h-4 text-[#0F766E] dark:text-[#2DD4BF]" />
+        <h3 className="text-xs font-bold uppercase tracking-wider">Tool Options</h3>
       </div>
 
       <div className="space-y-4">
@@ -21,13 +21,13 @@ export function OptionsPanel({ options = [], values = {}, onChange, className = 
             return (
               <label
                 key={opt.id}
-                className="flex items-center gap-3 cursor-pointer text-sm font-medium text-slate-700 dark:text-slate-300 select-none"
+                className="flex items-center gap-3 cursor-pointer text-sm font-medium text-[#0F172A] dark:text-[#E6F4F2] select-none hover:text-[#0F766E] dark:hover:text-[#2DD4BF] transition-colors"
               >
                 <input
                   type="checkbox"
                   checked={Boolean(val)}
                   onChange={(e) => onChange(opt.id, e.target.checked)}
-                  className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300 dark:border-slate-700 dark:bg-slate-800"
+                  className="w-4 h-4 rounded text-[#0F766E] focus:ring-[#0F766E] dark:focus:ring-[#2DD4BF] border-[#D5E3E1] dark:border-[#1F4A47] dark:bg-[#0B1F1E]"
                 />
                 <span>{opt.label}</span>
               </label>
@@ -37,13 +37,13 @@ export function OptionsPanel({ options = [], values = {}, onChange, className = 
           if (opt.type === "select") {
             return (
               <div key={opt.id} className="space-y-1.5">
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#475569] dark:text-[#9CB8B4]">
                   {opt.label}
                 </label>
                 <select
                   value={val}
                   onChange={(e) => onChange(opt.id, e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3.5 py-2.5 bg-[#F6FAF9] dark:bg-[#0B1F1E] border border-[#D5E3E1] dark:border-[#1F4A47] rounded-xl text-sm text-[#0F172A] dark:text-[#E6F4F2] focus:outline-none focus:ring-2 focus:ring-[#0F766E] dark:focus:ring-[#2DD4BF]"
                 >
                   {opt.options.map((choice) => (
                     <option key={choice} value={choice}>
@@ -57,7 +57,7 @@ export function OptionsPanel({ options = [], values = {}, onChange, className = 
 
           return (
             <div key={opt.id} className="space-y-1.5">
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[#475569] dark:text-[#9CB8B4]">
                 {opt.label}
               </label>
               <input
@@ -65,7 +65,7 @@ export function OptionsPanel({ options = [], values = {}, onChange, className = 
                 value={val || ""}
                 onChange={(e) => onChange(opt.id, e.target.value)}
                 placeholder={`Enter ${opt.label.toLowerCase()}...`}
-                className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3.5 py-2.5 bg-[#F6FAF9] dark:bg-[#0B1F1E] border border-[#D5E3E1] dark:border-[#1F4A47] rounded-xl text-sm text-[#0F172A] dark:text-[#E6F4F2] focus:outline-none focus:ring-2 focus:ring-[#0F766E] dark:focus:ring-[#2DD4BF]"
               />
             </div>
           );

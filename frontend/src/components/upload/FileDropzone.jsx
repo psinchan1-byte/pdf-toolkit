@@ -1,6 +1,6 @@
 import React, { useRef, useState } from "react";
-import { UploadCloud, FileText, Image as ImageIcon, AlertCircle } from "lucide-react";
-import { validateFileList, formatBytes } from "../../utils/fileValidation";
+import { FileText, Image as ImageIcon, UploadCloud } from "lucide-react";
+import { validateFileList } from "../../utils/fileValidation";
 import { MAX_FILE_SIZE_MB } from "../../utils/constants";
 
 export function FileDropzone({
@@ -23,6 +23,12 @@ export function FileDropzone({
     ...(acceptsPdf ? [".pdf", "application/pdf"] : []),
     ...(acceptsImages ? [".jpg", ".jpeg", ".png", "image/jpeg", "image/png"] : []),
   ].join(",");
+
+  const fileTypeLabel = acceptsPdf && acceptsImages
+    ? "files"
+    : acceptsImages
+    ? "images"
+    : "PDF";
 
   const handleDragOver = (e) => {
     e.preventDefault();
@@ -50,7 +56,6 @@ export function FileDropzone({
   const handleFileInputChange = (e) => {
     const selectedFiles = Array.from(e.target.files || []);
     processFiles(selectedFiles);
-    // Reset file input value so re-selecting same file triggers change
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
@@ -85,10 +90,10 @@ export function FileDropzone({
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
       onClick={() => !disabled && fileInputRef.current?.click()}
-      className={`relative group cursor-pointer rounded-2xl border-2 border-dashed p-8 md:p-12 transition-all duration-200 text-center flex flex-col items-center justify-center focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 ${
+      className={`relative group cursor-pointer rounded-2xl border-2 border-dashed p-6 sm:p-8 md:p-10 transition-all duration-200 text-center flex flex-col items-center justify-center focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#0F766E] dark:focus:ring-[#2DD4BF] ${
         isDragOver
-          ? "border-indigo-500 bg-indigo-50/60 dark:bg-indigo-950/30 scale-[1.01]"
-          : "border-slate-300 dark:border-slate-700 bg-white/70 dark:bg-slate-900/50 hover:border-indigo-400 dark:hover:border-indigo-500 hover:bg-slate-50/50 dark:hover:bg-slate-900/80"
+          ? "border-[#0F766E] dark:border-[#2DD4BF] bg-teal-50/80 dark:bg-teal-950/40 shadow-primary-glow scale-[1.008]"
+          : "border-[#D5E3E1] dark:border-[#1F4A47] bg-white dark:bg-[#12302E] hover:border-[#0F766E] dark:hover:border-[#2DD4BF] hover:bg-[#F6FAF9] dark:hover:bg-[#12302E]/90"
       } ${disabled ? "opacity-60 cursor-not-allowed" : ""} ${className}`}
     >
       <input
@@ -103,41 +108,43 @@ export function FileDropzone({
         tabIndex={-1}
       />
 
-      {/* Floating Animated Icon */}
+      {/* PDF Icon container */}
       <div
-        className={`w-16 h-16 rounded-2xl flex items-center justify-center mb-4 transition-all duration-200 shadow-sm ${
+        className={`w-14 h-14 sm:w-16 sm:h-16 rounded-2xl flex items-center justify-center mb-3 sm:mb-4 transition-all duration-200 ${
           isDragOver
-            ? "bg-indigo-600 text-white scale-110 shadow-indigo-500/30"
-            : "bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 group-hover:bg-indigo-100 dark:group-hover:bg-indigo-900/50"
+            ? "bg-[#0F766E] dark:bg-[#2DD4BF] text-white dark:text-[#0F172A] scale-110 shadow-lg shadow-[#0F766E]/30"
+            : "bg-teal-50 dark:bg-teal-950/60 text-[#0F766E] dark:text-[#2DD4BF] group-hover:bg-teal-100 dark:group-hover:bg-teal-900/50 group-hover:scale-105"
         }`}
       >
-        <UploadCloud className="w-8 h-8" />
+        {acceptsImages && !acceptsPdf ? (
+          <ImageIcon className="w-7 h-7 sm:w-8 sm:h-8" />
+        ) : (
+          <FileText className="w-7 h-7 sm:w-8 sm:h-8" />
+        )}
       </div>
 
-      <h3 className="text-base sm:text-lg font-semibold text-slate-800 dark:text-slate-100 mb-1">
-        <span className="text-indigo-600 dark:text-indigo-400">Drop your {acceptsImages && !acceptsPdf ? "images" : "PDF"} here</span>
-        , or <span className="underline decoration-indigo-300 dark:decoration-indigo-700 underline-offset-4">Browse Files</span>
-      </h3>
-
-      <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-sm mb-4">
-        {maxFiles > 1 ? `Upload up to ${maxFiles} files` : "Single document upload"} • Maximum {MAX_FILE_SIZE_MB} MB per file
+      {/* Headline */}
+      <p className="text-base sm:text-lg font-bold text-[#0F172A] dark:text-[#E6F4F2] mb-1">
+        Drag & drop your {fileTypeLabel} here
       </p>
 
-      {/* Supported file badge pill */}
-      <div className="flex flex-wrap items-center justify-center gap-2">
-        {acceptsPdf && (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-            <FileText className="w-3.5 h-3.5 text-rose-500" />
-            PDF format
-          </span>
-        )}
-        {acceptsImages && (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-            <ImageIcon className="w-3.5 h-3.5 text-blue-500" />
-            JPG, JPEG, PNG
-          </span>
-        )}
+      {/* Divider "or" */}
+      <p className="text-xs uppercase font-medium text-[#475569] dark:text-[#9CB8B4] my-1 sm:my-1.5">
+        or
+      </p>
+
+      {/* Choose File Button */}
+      <div className="mt-1 mb-3 sm:mb-4">
+        <span className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm text-white dark:text-[#0F172A] bg-[#0F766E] group-hover:bg-[#115E59] dark:bg-[#2DD4BF] dark:group-hover:bg-[#5EEAD4] shadow-sm shadow-[#0F766E]/20 transition-all duration-150">
+          <UploadCloud className="w-4 h-4" />
+          <span>Choose {fileTypeLabel.toUpperCase()}</span>
+        </span>
       </div>
+
+      {/* Small limit text */}
+      <p className="text-xs text-[#475569] dark:text-[#9CB8B4]">
+        Maximum file size: {MAX_FILE_SIZE_MB} MB {maxFiles > 1 ? `• Up to ${maxFiles} files` : ""}
+      </p>
     </div>
   );
 }

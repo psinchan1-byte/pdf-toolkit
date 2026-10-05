@@ -17,15 +17,15 @@ export function Button({
 
   const variantStyles = {
     primary:
-      "bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm shadow-indigo-500/20 focus:ring-indigo-500 border border-transparent",
+      "bg-[#0F766E] hover:bg-[#115E59] dark:bg-[#2DD4BF] dark:hover:bg-[#5EEAD4] text-white dark:text-[#0F172A] shadow-sm shadow-[#0F766E]/20 dark:shadow-[#2DD4BF]/20 focus:ring-[#0F766E] dark:focus:ring-[#2DD4BF] border border-transparent font-semibold",
     secondary:
-      "bg-slate-100 hover:bg-slate-200 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-100 focus:ring-slate-500 border border-slate-200/50 dark:border-slate-700/50",
+      "bg-[#D5E3E1]/40 hover:bg-[#D5E3E1]/80 text-[#0F172A] dark:bg-[#1F4A47]/40 dark:hover:bg-[#1F4A47]/80 dark:text-[#E6F4F2] focus:ring-[#0F766E] dark:focus:ring-[#2DD4BF] border border-[#D5E3E1] dark:border-[#1F4A47]",
     outline:
-      "bg-transparent hover:bg-slate-100 text-slate-700 dark:text-slate-200 dark:hover:bg-slate-800/60 border border-slate-300 dark:border-slate-700 focus:ring-indigo-500",
+      "bg-transparent hover:bg-[#D5E3E1]/30 text-[#0F172A] dark:text-[#E6F4F2] dark:hover:bg-[#1F4A47]/30 border border-[#D5E3E1] dark:border-[#1F4A47] focus:ring-[#0F766E] dark:focus:ring-[#2DD4BF]",
     danger:
-      "bg-rose-600 hover:bg-rose-700 text-white shadow-sm shadow-rose-500/20 focus:ring-rose-500 border border-transparent",
+      "bg-[#DC2626] hover:bg-[#B91C1C] text-white shadow-sm shadow-red-500/20 focus:ring-red-500 border border-transparent",
     ghost:
-      "bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 focus:ring-indigo-500",
+      "bg-transparent hover:bg-[#D5E3E1]/30 dark:hover:bg-[#1F4A47]/30 text-[#0F172A] dark:text-[#E6F4F2] focus:ring-[#0F766E] dark:focus:ring-[#2DD4BF]",
   }[variant] || variantStyles.primary;
 
   const sizeStyles = {

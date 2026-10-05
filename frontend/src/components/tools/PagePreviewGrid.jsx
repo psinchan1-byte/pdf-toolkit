@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Check, Trash2, RotateCw, GripVertical, ChevronLeft, ChevronRight, Loader2, Sparkles } from "lucide-react";
+import { Check, Trash2, GripVertical, ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 
 export function PagePreviewGrid({
   pages = [],
@@ -17,7 +17,7 @@ export function PagePreviewGrid({
   if (isLoading) {
     return (
       <div className="p-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl text-center space-y-3">
-        <div className="w-10 h-10 mx-auto rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+        <div className="w-10 h-10 mx-auto rounded-xl bg-teal-50 dark:bg-teal-950/60 text-[#0F766E] dark:text-[#2DD4BF] flex items-center justify-center">
           <Loader2 className="w-5 h-5 animate-spin" />
         </div>
         <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
@@ -115,16 +115,16 @@ export function PagePreviewGrid({
 
           if (mode === "select" && isSelected) {
             if (actionType === "delete") {
-              borderStyle = "border-rose-500 ring-2 ring-rose-500/20";
-              bgStyle = "bg-rose-50/50 dark:bg-rose-950/30";
+              borderStyle = "border-red-500 ring-2 ring-red-500/20";
+              bgStyle = "bg-red-50/50 dark:bg-red-950/30";
             } else {
-              borderStyle = "border-indigo-600 ring-2 ring-indigo-500/20";
-              bgStyle = "bg-indigo-50/50 dark:bg-indigo-950/30";
+              borderStyle = "border-[#0F766E] dark:border-[#2DD4BF] ring-2 ring-[#0F766E]/20 dark:ring-[#2DD4BF]/20";
+              bgStyle = "bg-teal-50/60 dark:bg-teal-950/40";
             }
           }
 
           if (mode === "reorder" && draggedPage === page.page_number) {
-            borderStyle = "border-indigo-500 opacity-60";
+            borderStyle = "border-[#0F766E] dark:border-[#2DD4BF] opacity-60";
           }
 
           return (
@@ -135,8 +135,8 @@ export function PagePreviewGrid({
               onDragOver={(e) => handleDragOver(e, page.page_number)}
               onDragEnd={handleDragEnd}
               onClick={() => mode === "select" && onTogglePage && onTogglePage(page.page_number)}
-              className={`group relative flex flex-col items-center p-3 rounded-xl border ${borderStyle} ${bgStyle} shadow-sm transition-all duration-150 select-none ${
-                mode === "select" ? "cursor-pointer hover:border-indigo-400" : "cursor-grab active:cursor-grabbing"
+              className={`group relative flex flex-col items-center p-3 rounded-xl border ${borderStyle} ${bgStyle} shadow-subtle transition-all duration-150 select-none ${
+                mode === "select" ? "cursor-pointer hover:border-[#0F766E] dark:hover:border-[#2DD4BF]" : "cursor-grab active:cursor-grabbing"
               }`}
             >
               {/* Header Bar */}
@@ -151,8 +151,8 @@ export function PagePreviewGrid({
                     className={`w-5 h-5 rounded-md flex items-center justify-center transition-colors ${
                       isSelected
                         ? actionType === "delete"
-                          ? "bg-rose-600 text-white"
-                          : "bg-indigo-600 text-white"
+                          ? "bg-red-600 text-white"
+                          : "bg-[#0F766E] dark:bg-[#2DD4BF] text-white dark:text-[#0F172A]"
                         : "border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-transparent"
                     }`}
                   >
@@ -186,7 +186,7 @@ export function PagePreviewGrid({
                       e.stopPropagation();
                       moveLeft(index);
                     }}
-                    className="p-1 rounded text-slate-400 hover:text-indigo-600 disabled:opacity-20"
+                    className="p-1 rounded text-slate-400 hover:text-[#0F766E] dark:hover:text-[#2DD4BF] disabled:opacity-20"
                     aria-label="Move left"
                   >
                     <ChevronLeft className="w-4 h-4" />
@@ -199,7 +199,7 @@ export function PagePreviewGrid({
                       e.stopPropagation();
                       moveRight(index);
                     }}
-                    className="p-1 rounded text-slate-400 hover:text-indigo-600 disabled:opacity-20"
+                    className="p-1 rounded text-slate-400 hover:text-[#0F766E] dark:hover:text-[#2DD4BF] disabled:opacity-20"
                     aria-label="Move right"
                   >
                     <ChevronRight className="w-4 h-4" />

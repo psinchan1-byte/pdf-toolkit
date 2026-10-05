@@ -37,18 +37,12 @@ import {
   downloadBlob,
 } from "../../services/api";
 import {
-  AlertTriangle,
-  CheckCircle2,
-  FileCheck,
-  Layers,
   Copy,
   Check,
   Download,
   RotateCcw,
   FileText,
   Minimize2,
-  Stamp,
-  Hash,
   Info,
   Columns,
 } from "lucide-react";
@@ -62,46 +56,8 @@ const formatBytes = (bytes) => {
 };
 
 export function ToolPageLayout({ tool }) {
-  const { success, warning, info, error: toastError } = useToast();
+  const { success, error: toastError } = useToast();
 
-  const isOrgTool = [
-    "merge-pdf",
-    "split-pdf",
-    "extract-pages",
-    "delete-pages",
-    "rotate-pdf",
-    "reorder-pages",
-  ].includes(tool.id);
-
-  const isConversionTool = [
-    "image-to-pdf",
-    "pdf-to-image",
-    "pdf-to-text",
-  ].includes(tool.id);
-
-  const isPhase4Tool = [
-    "compress-pdf",
-    "watermark",
-    "add-watermark",
-    "page-numbers",
-    "add-page-numbers",
-    "metadata",
-    "pdf-metadata",
-    "compare-pdf",
-  ].includes(tool.id);
-
-  const isPhase5Tool = [
-    "protect-pdf",
-    "unlock-pdf",
-    "add-text",
-    "add-image",
-    "pdf-to-html",
-    "pdf-to-markdown",
-    "pdf-to-html-markdown",
-    "ocr-pdf",
-  ].includes(tool.id);
-
-  const isActiveTool = isOrgTool || isConversionTool || isPhase4Tool || isPhase5Tool;
 
   const [files, setFiles] = useState([]);
   const [options, setOptions] = useState({});
@@ -148,6 +104,12 @@ export function ToolPageLayout({ tool }) {
     setSelectedPages([]);
     setPageOrder([]);
   }, [tool.id]);
+
+  const loggerWarning = (err) => {
+    if (err && err.code === "PDF_PASSWORD_REQUIRED") {
+      toastError("This PDF is password protected. Processing is restricted.", "Encrypted Document");
+    }
+  };
 
   // When files change on page-based tools, fetch thumbnails and inspection data
   useEffect(() => {
@@ -207,12 +169,6 @@ export function ToolPageLayout({ tool }) {
       setTotalPages(0);
     }
   }, [files, tool.id]);
-
-  const loggerWarning = (err) => {
-    if (err && err.code === "PDF_PASSWORD_REQUIRED") {
-      toastError("This PDF is password protected. Processing is restricted.", "Encrypted Document");
-    }
-  };
 
   const handleFilesSelected = (newFiles) => {
     if (tool.maxFiles === 1) {
@@ -359,14 +315,6 @@ export function ToolPageLayout({ tool }) {
       return;
     }
 
-    if (!isActiveTool) {
-      info(
-        `The processing engine for "${tool.name}" is scheduled for subsequent phases.`,
-        "Roadmap Notice"
-      );
-      return;
-    }
-
     // Client-side validations
     if (tool.id === "merge-pdf") {
       if (files.length < 2) {
@@ -374,7 +322,6 @@ export function ToolPageLayout({ tool }) {
         return;
       }
     } else if (tool.id === "split-pdf") {
-      const ranges = options.splitMode || "1-3, 5-7";
       const customRange = options.customRange || "1";
       const finalRanges =
         options.splitMode && options.splitMode.includes("Custom") ? customRange : "1";
@@ -636,7 +583,7 @@ export function ToolPageLayout({ tool }) {
 
   const getProcessingMessage = () => {
     const map = {
-      "merge-pdf": "Merging PDF documents in sequence...",
+      "merge-pdf": "Merging PDFs...",
       "split-pdf": "Splitting PDF into designated range files...",
       "extract-pages": "Extracting selected pages into new PDF...",
       "delete-pages": "Deleting pages and rebuilding document...",
@@ -669,46 +616,23 @@ export function ToolPageLayout({ tool }) {
       {/* Tool Header */}
       <ToolHeader tool={tool} />
 
-      {/* Banner: Active Tool vs Roadmap Preview */}
-      {isActiveTool ? (
-        <div className="mb-8 p-4 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl flex items-center justify-between gap-3 text-emerald-800 dark:text-emerald-300">
-          <div className="flex items-center gap-2.5 text-xs sm:text-sm">
-            <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-            <span>
-              <strong>Real PDF Processing Active:</strong> This tool performs live server-side PyMuPDF document operations.
-            </span>
-          </div>
-          <span className="hidden sm:inline-flex text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400">
-            {isOrgTool ? "Organization Engine" : isConversionTool ? "Conversion Engine" : isPhase4Tool ? "Phase 4 Engine" : "Phase 5 Engine"}
-          </span>
-        </div>
-      ) : (
-        <div className="mb-8 p-4 sm:p-5 bg-amber-500/10 border border-amber-500/20 rounded-2xl flex items-start gap-3 text-amber-800 dark:text-amber-300">
-          <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
-          <div className="text-xs sm:text-sm leading-relaxed">
-            <strong className="font-semibold block mb-0.5 text-amber-900 dark:text-amber-200">
-              Roadmap Feature
-            </strong>
-            The UI and client-side validation for <strong>{tool.name}</strong> are ready. Processing engines for this tool are scheduled for subsequent phases.
-          </div>
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8 items-start">
         {/* Left / Main Workspace: Dropzone, FileList, Preview, Thumbnails */}
-        <div className="lg:col-span-2 space-y-6">
+        <div className="lg:col-span-2 space-y-5 sm:space-y-6">
           {/* File Upload Zone */}
-          <FileDropzone
-            onFilesSelected={handleFilesSelected}
-            onError={(err) => toastError(err, "Validation Failed")}
-            acceptedTypes={tool.acceptedTypes}
-            maxFiles={tool.maxFiles}
-            existingCount={files.length}
-            disabled={files.length >= tool.maxFiles && tool.maxFiles === 1}
-          />
+          {stage !== "completed" && (
+            <FileDropzone
+              onFilesSelected={handleFilesSelected}
+              onError={(err) => toastError(err, "Validation Failed")}
+              acceptedTypes={tool.acceptedTypes}
+              maxFiles={tool.maxFiles}
+              existingCount={files.length}
+              disabled={files.length >= tool.maxFiles && tool.maxFiles === 1}
+            />
+          )}
 
           {/* Selected Files List with reorder support for Merge PDF and Image to PDF */}
-          {files.length > 0 && (
+          {stage !== "completed" && files.length > 0 && (
             <FileList
               files={files}
               onRemoveFile={handleRemoveFile}
@@ -809,17 +733,17 @@ export function ToolPageLayout({ tool }) {
 
           {/* Success State with specialized Text Viewer for PDF to Text */}
           {stage === "completed" && tool.id === "pdf-to-text" && (
-            <div className="p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl space-y-4 shadow-sm animate-fade-in">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div className="p-5 sm:p-6 bg-white dark:bg-[#12302E] border border-[#D5E3E1] dark:border-[#1F4A47] rounded-2xl space-y-4 shadow-sm animate-fade-in">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#D5E3E1] dark:border-[#1F4A47]">
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
                     <FileText className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                    <h3 className="text-base font-bold text-[#0F172A] dark:text-[#E6F4F2]">
                       Extracted Text Content
                     </h3>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-slate-500 dark:text-[#9CB8B4]">
                       {extractedText.length.toLocaleString()} characters •{" "}
                       {extractedText.split(/\s+/).filter(Boolean).length.toLocaleString()} words
                     </p>
@@ -856,7 +780,7 @@ export function ToolPageLayout({ tool }) {
               <div className="relative">
                 <pre
                   id="extracted-text-viewer"
-                  className="w-full max-h-80 overflow-y-auto p-4 bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-xl text-xs sm:text-sm font-mono text-slate-800 dark:text-slate-200 whitespace-pre-wrap leading-relaxed select-text"
+                  className="w-full max-h-80 overflow-y-auto p-4 bg-[#F6FAF9] dark:bg-[#0B1F1E] border border-[#D5E3E1] dark:border-[#1F4A47] rounded-xl text-xs sm:text-sm font-mono text-[#0F172A] dark:text-[#E6F4F2] whitespace-pre-wrap leading-relaxed select-text"
                 >
                   {extractedText}
                 </pre>
@@ -871,7 +795,7 @@ export function ToolPageLayout({ tool }) {
                     setDownloadInfo(null);
                     setExtractedText("");
                   }}
-                  className="text-xs text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
+                  className="text-xs text-[#475569] hover:text-[#0F172A] dark:text-[#9CB8B4] dark:hover:text-[#E6F4F2]"
                 >
                   <RotateCcw className="w-3.5 h-3.5 mr-1.5" />
                   Process Another Document
@@ -882,17 +806,17 @@ export function ToolPageLayout({ tool }) {
 
           {/* Compress PDF Specialized Result Card */}
           {stage === "completed" && tool.id === "compress-pdf" && compressionStats && (
-            <div className="p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl space-y-6 shadow-sm animate-fade-in">
-              <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
+            <div className="p-5 sm:p-6 bg-white dark:bg-[#12302E] border border-[#D5E3E1] dark:border-[#1F4A47] rounded-2xl space-y-5 shadow-sm animate-fade-in">
+              <div className="flex items-center justify-between pb-4 border-b border-[#D5E3E1] dark:border-[#1F4A47]">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
                     <Minimize2 className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                    <h3 className="text-lg font-bold text-[#0F172A] dark:text-[#E6F4F2]">
                       PDF Optimized Successfully!
                     </h3>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-[#475569] dark:text-[#9CB8B4]">
                       Real PyMuPDF stream and resource optimization applied
                     </p>
                   </div>
@@ -918,7 +842,7 @@ export function ToolPageLayout({ tool }) {
                 </div>
                 <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800">
                   <span className="text-xs font-medium text-slate-500 block mb-1">Reduction</span>
-                  <span className="text-xl font-bold text-indigo-600 dark:text-indigo-400">
+                  <span className="text-xl font-bold text-[#0F766E] dark:text-[#2DD4BF]">
                     {compressionStats.reductionPercentage}
                   </span>
                 </div>
@@ -961,17 +885,17 @@ export function ToolPageLayout({ tool }) {
 
           {/* Metadata Inspection Specialized Card */}
           {stage === "completed" && (tool.id === "metadata" || tool.id === "pdf-metadata") && pdfMetadata && (
-            <div className="p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl space-y-6 shadow-sm animate-fade-in">
-              <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
+            <div className="p-5 sm:p-6 bg-white dark:bg-[#12302E] border border-[#D5E3E1] dark:border-[#1F4A47] rounded-2xl space-y-5 shadow-sm animate-fade-in">
+              <div className="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-[#1F4A47]">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                  <div className="w-10 h-10 rounded-xl bg-teal-100 dark:bg-teal-950/60 text-[#0F766E] dark:text-[#2DD4BF] flex items-center justify-center">
                     <Info className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                    <h3 className="text-lg font-bold text-[#0F172A] dark:text-[#E6F4F2]">
                       Document Metadata Information
                     </h3>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-slate-500 dark:text-[#9CB8B4]">
                       Authentic document properties inspected from PDF file
                     </p>
                   </div>
@@ -1023,17 +947,17 @@ export function ToolPageLayout({ tool }) {
 
           {/* Compare PDF Specialized Result Card */}
           {stage === "completed" && tool.id === "compare-pdf" && comparisonResult && (
-            <div className="p-6 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl space-y-6 shadow-sm animate-fade-in">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
+            <div className="p-5 sm:p-6 bg-white dark:bg-[#12302E] border border-[#D5E3E1] dark:border-[#1F4A47] rounded-2xl space-y-5 shadow-sm animate-fade-in">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#D5E3E1] dark:border-[#1F4A47]">
                 <div className="flex items-center gap-3">
                   <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${comparisonResult.identical ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400" : "bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400"}`}>
                     <Columns className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                    <h3 className="text-lg font-bold text-[#0F172A] dark:text-[#E6F4F2]">
                       {comparisonResult.identical ? "No differences detected" : "Document Differences Detected"}
                     </h3>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-[#475569] dark:text-[#9CB8B4]">
                       {comparisonResult.summary}
                     </p>
                   </div>
@@ -1043,23 +967,23 @@ export function ToolPageLayout({ tool }) {
                 </span>
               </div>
 
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 text-xs text-slate-500 leading-relaxed">
+              <div className="p-3 rounded-xl bg-[#F6FAF9] dark:bg-[#0B1F1E] border border-[#D5E3E1] dark:border-[#1F4A47] text-xs text-[#475569] dark:text-[#9CB8B4] leading-relaxed">
                 <strong>Technical Scope:</strong> Comparison evaluates structural page count, extractable text differences, and document metadata properties. It is not a pixel-perfect visual raster diff.
               </div>
 
               {/* Page Count Comparison */}
-              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-2">
+              <div className="p-4 rounded-xl bg-[#F6FAF9] dark:bg-[#0B1F1E] border border-[#D5E3E1] dark:border-[#1F4A47] space-y-2">
                 <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                   Page Count
                 </span>
                 <div className="flex items-center gap-6 text-sm">
                   <div>
-                    <span className="font-semibold text-slate-700 dark:text-slate-300">PDF A: </span>
-                    <span className="font-mono font-bold text-slate-900 dark:text-white">{comparisonResult.page_count?.pdf_a} pages</span>
+                    <span className="font-semibold text-[#475569] dark:text-[#9CB8B4]">PDF A: </span>
+                    <span className="font-mono font-bold text-[#0F172A] dark:text-[#E6F4F2]">{comparisonResult.page_count?.pdf_a} pages</span>
                   </div>
                   <div>
-                    <span className="font-semibold text-slate-700 dark:text-slate-300">PDF B: </span>
-                    <span className="font-mono font-bold text-slate-900 dark:text-white">{comparisonResult.page_count?.pdf_b} pages</span>
+                    <span className="font-semibold text-[#475569] dark:text-[#9CB8B4]">PDF B: </span>
+                    <span className="font-mono font-bold text-[#0F172A] dark:text-[#E6F4F2]">{comparisonResult.page_count?.pdf_b} pages</span>
                   </div>
                   <span className={`text-xs px-2 py-0.5 rounded font-medium ${comparisonResult.page_count?.different ? "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300" : "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300"}`}>
                     {comparisonResult.page_count?.different ? "Different Count" : "Matches"}
@@ -1068,17 +992,17 @@ export function ToolPageLayout({ tool }) {
               </div>
 
               {/* Metadata Differences */}
-              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-3">
+              <div className="p-4 rounded-xl bg-[#F6FAF9] dark:bg-[#0B1F1E] border border-[#D5E3E1] dark:border-[#1F4A47] space-y-3">
                 <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                   Metadata Differences
                 </span>
                 {(!comparisonResult.metadata_differences || comparisonResult.metadata_differences.length === 0) ? (
-                  <p className="text-xs text-slate-500 italic">No metadata differences detected.</p>
+                  <p className="text-xs text-[#475569] dark:text-[#9CB8B4] italic">No metadata differences detected.</p>
                 ) : (
                   <div className="space-y-2">
                     {comparisonResult.metadata_differences.map((m, idx) => (
-                      <div key={idx} className="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <span className="font-bold text-slate-700 dark:text-slate-300">{m.field}:</span>
+                      <div key={idx} className="p-2.5 rounded-lg bg-white dark:bg-[#12302E] border border-[#D5E3E1] dark:border-[#1F4A47] text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <span className="font-bold text-[#0F172A] dark:text-[#E6F4F2]">{m.field}:</span>
                         <div className="flex items-center gap-3">
                           <span className="text-rose-600 dark:text-rose-400 line-through">PDF A: {m.pdf_a}</span>
                           <span className="text-slate-400">→</span>
@@ -1100,11 +1024,11 @@ export function ToolPageLayout({ tool }) {
                 ) : (
                   <div className="space-y-4 max-h-96 overflow-y-auto pr-1">
                     {comparisonResult.text_differences.map((td, idx) => (
-                      <div key={idx} className="p-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2">
-                        <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400">
+                      <div key={idx} className="p-3 rounded-lg bg-white dark:bg-[#12302E] border border-[#D5E3E1] dark:border-[#1F4A47] space-y-2">
+                        <span className="text-xs font-bold text-[#0F766E] dark:text-[#2DD4BF]">
                           Page {td.page_number}
                         </span>
-                        <pre className="p-2.5 rounded bg-slate-950 text-slate-200 font-mono text-xs whitespace-pre-wrap overflow-x-auto leading-relaxed">
+                        <pre className="p-2.5 rounded bg-[#0B1F1E] border border-[#1F4A47] text-[#E6F4F2] font-mono text-xs whitespace-pre-wrap overflow-x-auto leading-relaxed">
                           {td.diff_lines?.length > 0
                             ? td.diff_lines.join("\n")
                             : `PDF A text differs from PDF B on page ${td.page_number}.`}
@@ -1141,29 +1065,27 @@ export function ToolPageLayout({ tool }) {
             tool.id !== "compare-pdf" &&
             downloadInfo && (
             <SuccessState
-              title="Document Ready!"
-              message={`Successfully generated "${downloadInfo.filename}". Click below to download.`}
+              title={tool.id === "merge-pdf" ? "PDFs merged successfully" : "Done!"}
+              message={downloadInfo.filename ? `Your processed file "${downloadInfo.filename}" is ready.` : "Your PDF is ready."}
               downloadUrl={downloadInfo.url}
               fileName={downloadInfo.filename}
-              onReset={() => {
-                setStage("idle");
-                setDownloadInfo(null);
-              }}
+              onDownload={() => downloadBlob(downloadInfo.blob, downloadInfo.filename)}
+              onReset={handleClearAll}
             />
           )}
 
           {/* Error State */}
           {stage === "error" && (
             <ErrorState
-              title="Execution Failed"
-              message={errorMessage}
+              title={tool.id === "merge-pdf" ? "Unable to merge the PDFs." : "Unable to process this PDF."}
+              message={errorMessage || "Please check the file and try again."}
               onRetry={() => setStage("idle")}
             />
           )}
         </div>
 
-        {/* Right Sidebar: Tool Options & Process Button */}
-        <div className="space-y-6">
+        {/* Right Sidebar: Tool Options & Process Button (Sticky on desktop) */}
+        <div className="lg:sticky lg:top-20 space-y-5 sm:space-y-6">
           <OptionsPanel
             options={tool.options}
             values={options}
@@ -1172,13 +1094,14 @@ export function ToolPageLayout({ tool }) {
 
           <div className="space-y-3">
             <ProcessButton
-              label={tool.actionLabel || `Process with ${tool.name}`}
-              disabled={files.length === 0 || stage === "processing"}
+              label={stage === "completed" ? "Done" : (tool.actionLabel || `Process with ${tool.name}`)}
+              loadingLabel={tool.id === "merge-pdf" ? "Merging PDFs..." : "Processing PDF..."}
+              disabled={files.length === 0 || stage === "processing" || stage === "completed"}
               isLoading={stage === "processing"}
               onClick={handleProcessClick}
             />
 
-            <p className="text-center text-xs text-slate-400 dark:text-slate-500">
+            <p className="text-center text-xs text-[#64748B] dark:text-slate-500">
               Zero-trust file sandbox • 50 MB max limit • Auto-purged
             </p>
           </div>

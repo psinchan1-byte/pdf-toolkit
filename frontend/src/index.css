@@ -2,9 +2,44 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --color-primary: #0F766E;
+  --color-primary-hover: #115E59;
+  --color-accent: #F59E0B;
+  --color-bg: #F6FAF9;
+  --color-surface: #FFFFFF;
+  --color-border: #D5E3E1;
+  --color-text: #0F172A;
+  --color-text-muted: #475569;
+  --color-success: #16A34A;
+  --color-warning: #D97706;
+  --color-danger: #DC2626;
+}
+
+.dark {
+  --color-primary: #2DD4BF;
+  --color-primary-hover: #5EEAD4;
+  --color-accent: #FBBF24;
+  --color-bg: #0B1F1E;
+  --color-surface: #12302E;
+  --color-border: #1F4A47;
+  --color-text: #E6F4F2;
+  --color-text-muted: #9CB8B4;
+  --color-success: #16A34A;
+  --color-warning: #D97706;
+  --color-danger: #DC2626;
+}
+
 @layer base {
   body {
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    background-color: var(--color-bg);
+    color: var(--color-text);
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    letter-spacing: -0.02em;
   }
 }
 
@@ -19,18 +54,49 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.4);
+  background: rgba(148, 163, 184, 0.35);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.7);
+  background: rgba(148, 163, 184, 0.65);
 }
 
 .dark ::-webkit-scrollbar-thumb {
-  background: rgba(71, 85, 105, 0.6);
+  background: rgba(31, 74, 71, 0.5);
 }
 
 .dark ::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.8);
+  background: rgba(45, 212, 191, 0.4);
 }
+
+/* Subtle SaaS interactive card */
+.saas-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.saas-card:hover {
+  border-color: var(--color-primary);
+  box-shadow: 0 10px 25px -5px rgba(15, 118, 110, 0.12), 0 8px 10px -6px rgba(15, 118, 110, 0.06);
+}
+
+.dark .saas-card:hover {
+  border-color: var(--color-primary);
+  box-shadow: 0 10px 25px -5px rgba(45, 212, 191, 0.15);
+}
+
+/* Accessible prefers-reduced-motion (Task 8.7) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+

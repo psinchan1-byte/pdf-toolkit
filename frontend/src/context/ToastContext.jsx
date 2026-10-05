@@ -39,27 +39,27 @@ export function ToastProvider({ children }) {
           const styles = {
             success: {
               border: "border-emerald-500/30 dark:border-emerald-500/20",
-              bg: "bg-white dark:bg-slate-900",
-              icon: <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />,
-              badge: "text-emerald-700 dark:text-emerald-400",
+              bg: "bg-white dark:bg-[#12302E]",
+              icon: <CheckCircle2 className="w-5 h-5 text-[#16A34A] shrink-0 mt-0.5" />,
+              badge: "text-[#16A34A] dark:text-emerald-400",
             },
             error: {
-              border: "border-rose-500/30 dark:border-rose-500/20",
-              bg: "bg-white dark:bg-slate-900",
-              icon: <AlertCircle className="w-5 h-5 text-rose-500 shrink-0 mt-0.5" />,
-              badge: "text-rose-700 dark:text-rose-400",
+              border: "border-red-500/30 dark:border-red-500/20",
+              bg: "bg-white dark:bg-[#12302E]",
+              icon: <AlertCircle className="w-5 h-5 text-[#DC2626] shrink-0 mt-0.5" />,
+              badge: "text-[#DC2626] dark:text-red-400",
             },
             warning: {
               border: "border-amber-500/30 dark:border-amber-500/20",
-              bg: "bg-white dark:bg-slate-900",
-              icon: <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />,
-              badge: "text-amber-700 dark:text-amber-400",
+              bg: "bg-white dark:bg-[#12302E]",
+              icon: <AlertTriangle className="w-5 h-5 text-[#F59E0B] dark:text-[#FBBF24] shrink-0 mt-0.5" />,
+              badge: "text-[#D97706] dark:text-[#FBBF24]",
             },
             info: {
-              border: "border-indigo-500/30 dark:border-indigo-500/20",
-              bg: "bg-white dark:bg-slate-900",
-              icon: <Info className="w-5 h-5 text-indigo-500 shrink-0 mt-0.5" />,
-              badge: "text-indigo-700 dark:text-indigo-400",
+              border: "border-[#0F766E]/30 dark:border-[#2DD4BF]/30",
+              bg: "bg-white dark:bg-[#12302E]",
+              icon: <Info className="w-5 h-5 text-[#0F766E] dark:text-[#2DD4BF] shrink-0 mt-0.5" />,
+              badge: "text-[#0F766E] dark:text-[#2DD4BF]",
             },
           }[toast.type] || styles.info;
 
@@ -67,7 +67,7 @@ export function ToastProvider({ children }) {
             <div
               key={toast.id}
               role="alert"
-              className={`pointer-events-auto flex items-start gap-3 p-4 rounded-xl border shadow-lg ${styles.bg} ${styles.border} text-slate-800 dark:text-slate-200 transition-all duration-300 animate-fade-in`}
+              className={`pointer-events-auto flex items-start gap-3 p-4 rounded-xl border shadow-lg ${styles.bg} ${styles.border} text-[#0F172A] dark:text-[#E6F4F2] transition-all duration-300 animate-fade-in`}
             >
               {styles.icon}
               <div className="flex-1 min-w-0">
@@ -81,7 +81,7 @@ export function ToastProvider({ children }) {
               <button
                 type="button"
                 onClick={() => removeToast(toast.id)}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="text-slate-400 hover:text-[#0F172A] dark:hover:text-[#E6F4F2] p-1 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-[#0F766E] dark:focus:ring-[#2DD4BF]"
                 aria-label="Dismiss notification"
               >
                 <X className="w-4 h-4" />

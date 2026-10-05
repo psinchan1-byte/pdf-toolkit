@@ -49,39 +49,59 @@ const ICON_MAP = {
   ScanText,
 };
 
+const CATEGORY_NAMES = {
+  organization: "Organize",
+  conversion: "Convert",
+  optimization: "Optimize",
+  editing: "Edit",
+  security: "Security",
+  information: "Info",
+  comparison: "Compare",
+  ocr: "OCR",
+};
+
 export function ToolCard({ tool }) {
   const IconComponent = ICON_MAP[tool.icon] || Sparkles;
+  const categoryLabel = CATEGORY_NAMES[tool.category] || tool.category;
 
   return (
     <Link
       to={tool.route}
-      className="group relative flex flex-col justify-between p-6 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-sm hover:shadow-md hover:border-indigo-300 dark:hover:border-indigo-600 transition-all duration-200 hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+      className="group relative h-full flex flex-col justify-between p-5 sm:p-6 bg-white dark:bg-[#12302E] border border-[#D5E3E1] dark:border-[#1F4A47] rounded-2xl shadow-subtle hover:shadow-card-hover hover:border-[#0F766E]/40 dark:hover:border-[#2DD4BF]/50 transition-all duration-200 hover:-translate-y-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] dark:focus-visible:ring-[#2DD4BF] focus-visible:ring-offset-2"
     >
       <div>
-        <div className="flex items-center justify-between mb-4">
-          <div className="w-12 h-12 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center group-hover:bg-indigo-600 group-hover:text-white transition-colors duration-200">
-            <IconComponent className="w-6 h-6" />
+        <div className="flex items-center justify-between mb-3 sm:mb-4">
+          <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-[#0F766E]/10 dark:bg-[#2DD4BF]/15 text-[#0F766E] dark:text-[#2DD4BF] flex items-center justify-center group-hover:bg-[#0F766E] group-hover:text-white dark:group-hover:bg-[#2DD4BF] dark:group-hover:text-[#0F172A] transition-all duration-200 shadow-sm">
+            <IconComponent className="w-5 h-5 sm:w-6 sm:h-6" />
           </div>
 
-          {tool.badge && (
-            <span className="text-[11px] font-semibold tracking-wide uppercase px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200/50 dark:border-indigo-800/50">
-              {tool.badge}
-            </span>
-          )}
+          <div className="flex items-center gap-1.5">
+            {categoryLabel && (
+              <span className="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#D5E3E1]/30 dark:bg-[#1F4A47]/40 text-[#475569] dark:text-[#9CB8B4] border border-[#D5E3E1] dark:border-[#1F4A47]">
+                {categoryLabel}
+              </span>
+            )}
+
+            {tool.badge && (
+              <span className="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#F59E0B] dark:bg-[#FBBF24] text-[#0F172A] shadow-sm">
+                {tool.badge}
+              </span>
+            )}
+          </div>
         </div>
 
-        <h3 className="text-base font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors mb-2">
+        <h3 className="text-base sm:text-lg font-bold text-[#0F172A] dark:text-[#E6F4F2] group-hover:text-[#0F766E] dark:group-hover:text-[#2DD4BF] transition-colors mb-1.5 sm:mb-2">
           {tool.name}
         </h3>
 
-        <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed mb-6">
+        <p className="text-sm text-[#475569] dark:text-[#9CB8B4] leading-relaxed mb-4 sm:mb-5">
           {tool.description}
         </p>
       </div>
 
-      <div className="pt-2 flex items-center text-xs font-semibold text-indigo-600 dark:text-indigo-400 group-hover:translate-x-1 transition-transform">
+      <div className="pt-1 sm:pt-2 flex items-center text-sm font-semibold text-[#0F766E] dark:text-[#2DD4BF] group-hover:translate-x-1.5 transition-transform">
         <span>Use Tool</span>
-        <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
+        <ArrowRight className="w-4 h-4 ml-1.5" />
       </div>
     </Link>
   );

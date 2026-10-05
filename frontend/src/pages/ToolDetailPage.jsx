@@ -21,12 +21,12 @@ export function ToolDetailPage() {
             Tool Not Found
           </h2>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            The requested tool ID "<span className="font-mono text-indigo-500">{toolId}</span>" is not configured in the tool registry.
+            The requested tool ID "<span className="font-mono text-[#0F766E] dark:text-[#2DD4BF]">{toolId}</span>" is not configured in the tool registry.
           </p>
         </div>
         <Link
           to="/tools"
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors shadow-sm"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-white dark:text-[#0F172A] bg-[#0F766E] hover:bg-[#115E59] dark:bg-[#2DD4BF] dark:hover:bg-[#5EEAD4] transition-colors shadow-sm"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to All Tools</span>

@@ -1,44 +1,52 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { ChevronRight, Wrench, Construction } from "lucide-react";
+import { ChevronRight } from "lucide-react";
+
+const CATEGORY_NAMES = {
+  organization: "PDF Organization",
+  conversion: "PDF Conversion",
+  optimization: "PDF Optimization",
+  editing: "PDF Editing",
+  security: "PDF Security",
+  information: "PDF Information",
+  comparison: "PDF Comparison",
+  ocr: "PDF OCR",
+};
 
 export function ToolHeader({ tool }) {
   if (!tool) return null;
 
+  const categoryName = CATEGORY_NAMES[tool.category] || tool.category;
+
   return (
-    <div className="space-y-4 mb-8">
+    <div className="space-y-3 mb-6 sm:mb-8 text-center sm:text-left">
       {/* Breadcrumb */}
-      <nav aria-label="Breadcrumbs" className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-        <Link to="/" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
+      <nav aria-label="Breadcrumbs" className="flex items-center justify-center sm:justify-start gap-1.5 text-xs text-[#475569] dark:text-[#9CB8B4]">
+        <Link to="/" className="hover:text-[#0F766E] dark:hover:text-[#2DD4BF] transition-colors">
           Home
         </Link>
         <ChevronRight className="w-3.5 h-3.5" />
-        <Link to="/tools" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
-          All Tools
+        <Link to="/tools" className="hover:text-[#0F766E] dark:hover:text-[#2DD4BF] transition-colors">
+          PDF Tools
         </Link>
         <ChevronRight className="w-3.5 h-3.5" />
-        <span className="text-slate-900 dark:text-slate-200 font-medium truncate">{tool.name}</span>
+        <span className="text-[#0F172A] dark:text-[#E6F4F2] font-semibold truncate">{tool.name}</span>
       </nav>
 
-      {/* Main Title & Tag */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 mb-2">
-            <span className="text-xs font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200/50 dark:border-indigo-800">
-              {tool.category.toUpperCase()}
-            </span>
-            <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200/50 dark:border-amber-800">
-              <Construction className="w-3 h-3" /> UI & Validation Ready
-            </span>
-          </div>
-
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            {tool.name}
-          </h1>
-          <p className="mt-1 text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-2xl">
-            {tool.description}
-          </p>
+      {/* Main Title & Category Tag */}
+      <div>
+        <div className="inline-flex items-center mb-2">
+          <span className="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/60 text-[#0F766E] dark:text-[#2DD4BF] border border-[#D5E3E1] dark:border-[#1F4A47]">
+            {categoryName}
+          </span>
         </div>
+
+        <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#0F172A] dark:text-[#E6F4F2] tracking-tight">
+          {tool.name}
+        </h1>
+        <p className="mt-1.5 sm:mt-2 text-sm sm:text-base text-[#475569] dark:text-[#9CB8B4] max-w-2xl">
+          {tool.description}
+        </p>
       </div>
     </div>
   );

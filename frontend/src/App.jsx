@@ -18,7 +18,7 @@ export function App() {
     <ThemeProvider>
       <ToastProvider>
         <Router>
-          <div className="flex flex-col min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors duration-200">
+          <div className="flex flex-col min-h-screen bg-[#F6FAF9] dark:bg-[#0B1F1E] text-[#0F172A] dark:text-[#E6F4F2] transition-colors duration-200">
             {/* Global Sticky Navigation */}
             <Navbar />
 

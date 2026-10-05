@@ -1,149 +1,151 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { Link } from "react-router-dom";
-import { FileText, Shield, Heart, Activity } from "lucide-react";
-import { checkHealth } from "../../services/api";
+import { FileText, Shield, ArrowUpRight } from "lucide-react";
 
 export function Footer() {
-  const [apiOnline, setApiOnline] = useState(null);
-
-  useEffect(() => {
-    let mounted = true;
-    checkHealth()
-      .then((data) => {
-        if (mounted && data.success) setApiOnline(true);
-      })
-      .catch(() => {
-        if (mounted) setApiOnline(false);
-      });
-    return () => {
-      mounted = false;
-    };
-  }, []);
-
   return (
-    <footer className="border-t border-slate-200 dark:border-slate-800/80 bg-white/50 dark:bg-slate-950/50 mt-auto transition-colors">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-          {/* Brand */}
-          <div className="space-y-4 md:col-span-1">
-            <Link to="/" className="flex items-center gap-2.5 font-bold text-lg text-slate-900 dark:text-white">
-              <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white">
+    <footer className="border-t border-[#D5E3E1] dark:border-[#1F4A47] bg-white dark:bg-[#12302E] mt-auto transition-colors">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-6 sm:gap-8 lg:gap-12">
+          {/* Brand Column */}
+          <div className="md:col-span-2 space-y-4">
+            <Link to="/" className="flex items-center gap-2.5 font-bold text-lg text-[#0F172A] dark:text-[#E6F4F2]">
+              <div className="w-8 h-8 rounded-lg bg-[#0F766E] dark:bg-[#2DD4BF] flex items-center justify-center text-white dark:text-[#0F172A] shadow-sm shadow-[#0F766E]/20">
                 <FileText className="w-4 h-4" />
               </div>
               <span>
-                PDF <span className="text-indigo-600 dark:text-indigo-400">Toolkit</span>
+                PDF <span className="text-[#0F766E] dark:text-[#2DD4BF]">Toolkit</span>
               </span>
             </Link>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
-              A modern, production-grade PDF SaaS architecture built for security, speed, and real document manipulation.
+            <p className="text-sm text-[#475569] dark:text-[#9CB8B4] max-w-sm leading-relaxed">
+              Simple, secure PDF tools for everyday work. Convert, merge, split, compress, and edit documents directly with maximum privacy and speed.
             </p>
-            {/* Live API Health Pill */}
-            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-xs font-medium border bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300">
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  apiOnline === true
-                    ? "bg-emerald-500 animate-pulse"
-                    : apiOnline === false
-                    ? "bg-rose-500"
-                    : "bg-amber-400"
-                }`}
-              />
-              <span>
-                {apiOnline === true
-                  ? "API Online (v1.0)"
-                  : apiOnline === false
-                  ? "API Standby / Offline"
-                  : "Checking Backend..."}
-              </span>
+
+            {/* Trust Badge (Task 4.3: Real user-facing privacy and security cue) */}
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium border bg-[#F6FAF9] dark:bg-[#0B1F1E] border-[#D5E3E1] dark:border-[#1F4A47] text-[#0F172A] dark:text-[#E6F4F2] shadow-subtle">
+              <span className="w-2 h-2 rounded-full bg-[#16A34A]" />
+              <span>Files auto-deleted after processing • Isolated sandboxes</span>
             </div>
           </div>
 
-          {/* Popular Tools */}
+          {/* Quick Links / Tools */}
           <div>
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-white mb-3">
-              Popular Tools
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[#0F172A] dark:text-[#E6F4F2] mb-4">
+              PDF Tools
             </h4>
-            <ul className="space-y-2 text-sm text-slate-600 dark:text-slate-400">
+            <ul className="space-y-2.5 text-sm text-[#475569] dark:text-[#9CB8B4]">
               <li>
-                <Link to="/tools/merge-pdf" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
+                <Link to="/tools/merge-pdf" className="hover:text-[#0F766E] dark:hover:text-[#2DD4BF] transition-colors">
                   Merge PDF
                 </Link>
               </li>
               <li>
-                <Link to="/tools/split-pdf" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
+                <Link to="/tools/split-pdf" className="hover:text-[#0F766E] dark:hover:text-[#2DD4BF] transition-colors">
                   Split PDF
                 </Link>
               </li>
               <li>
-                <Link to="/tools/compress-pdf" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
+                <Link to="/tools/compress-pdf" className="hover:text-[#0F766E] dark:hover:text-[#2DD4BF] transition-colors">
                   Compress PDF
                 </Link>
               </li>
               <li>
-                <Link to="/tools/pdf-to-image" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
+                <Link to="/tools/pdf-to-image" className="hover:text-[#0F766E] dark:hover:text-[#2DD4BF] transition-colors">
                   PDF to JPG
                 </Link>
               </li>
               <li>
-                <Link to="/tools/image-to-pdf" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
-                  JPG to PDF
+                <Link to="/tools" className="font-semibold text-[#0F766E] dark:text-[#2DD4BF] hover:text-[#115E59] dark:hover:text-[#5EEAD4] inline-flex items-center gap-1">
+                  <span>View All 20+ Tools</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Architecture & Categories */}
+          {/* Features & Product */}
           <div>
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-white mb-3">
-              Categories
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[#0F172A] dark:text-[#E6F4F2] mb-4">
+              Features & Navigation
             </h4>
-            <ul className="space-y-2 text-sm text-slate-600 dark:text-slate-400">
+            <ul className="space-y-2.5 text-sm text-[#475569] dark:text-[#9CB8B4]">
               <li>
-                <Link to="/tools?category=organization" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
-                  PDF Organization
+                <Link to="/#features" className="hover:text-[#0F766E] dark:hover:text-[#2DD4BF] transition-colors">
+                  Core Features
                 </Link>
               </li>
               <li>
-                <Link to="/tools?category=conversion" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
-                  PDF Conversion
+                <Link to="/#how-it-works" className="hover:text-[#0F766E] dark:hover:text-[#2DD4BF] transition-colors">
+                  How It Works
                 </Link>
               </li>
               <li>
-                <Link to="/tools?category=security" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
-                  PDF Security
+                <Link to="/#security" className="hover:text-[#0F766E] dark:hover:text-[#2DD4BF] transition-colors">
+                  Security Overview
                 </Link>
               </li>
               <li>
-                <Link to="/tools?category=editing" className="hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
-                  PDF Editing
+                <Link to="/tools?category=organization" className="hover:text-[#0F766E] dark:hover:text-[#2DD4BF] transition-colors">
+                  Organize & Reorder
+                </Link>
+              </li>
+              <li>
+                <Link to="/tools/ocr-pdf" className="hover:text-[#0F766E] dark:hover:text-[#2DD4BF] transition-colors">
+                  OCR Text Recognition
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Privacy & Project Info */}
+          {/* Privacy & Legal */}
           <div>
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-white mb-3">
-              Security & Privacy
+            <h4 className="text-xs font-bold uppercase tracking-wider text-[#0F172A] dark:text-[#E6F4F2] mb-4">
+              Privacy & Legal
             </h4>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mb-3 leading-relaxed">
-              Zero-trust file handling. Uploads are strictly validated, sandboxed in temporary memory or isolated directories, and immediately purged.
-            </p>
-            <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-              <Shield className="w-4 h-4 text-emerald-500" />
-              <span>TLS / Local Sandbox Ready</span>
-            </div>
+            <ul className="space-y-2.5 text-sm text-[#475569] dark:text-[#9CB8B4]">
+              <li>
+                <Link to="/about" className="hover:text-[#0F766E] dark:hover:text-[#2DD4BF] transition-colors">
+                  Privacy Policy
+                </Link>
+              </li>
+              <li>
+                <Link to="/about" className="hover:text-[#0F766E] dark:hover:text-[#2DD4BF] transition-colors">
+                  Terms of Service
+                </Link>
+              </li>
+              <li>
+                <Link to="/about" className="hover:text-[#0F766E] dark:hover:text-[#2DD4BF] transition-colors">
+                  Security Architecture
+                </Link>
+              </li>
+              <li>
+                <Link to="/contact" className="hover:text-[#0F766E] dark:hover:text-[#2DD4BF] transition-colors">
+                  Contact Support
+                </Link>
+              </li>
+            </ul>
           </div>
         </div>
 
-        <div className="mt-8 pt-8 border-t border-slate-200 dark:border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
-          <p>© {new Date().getFullYear()} PDF Toolkit. Built for academic & production evaluation.</p>
-          <div className="flex items-center gap-4">
+        {/* Bottom Bar */}
+        <div className="mt-8 sm:mt-10 pt-6 sm:pt-8 border-t border-[#D5E3E1] dark:border-[#1F4A47] flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#475569] dark:text-[#9CB8B4]">
+          <p>© {new Date().getFullYear()} PDF Toolkit. Simple, secure PDF tools for everyday work.</p>
+          <div className="flex items-center gap-6">
+            <span className="inline-flex items-center gap-1.5 text-[#475569] dark:text-[#9CB8B4]">
+              <Shield className="w-3.5 h-3.5 text-emerald-500" />
+              <span>TLS Encrypted & Sandboxed</span>
+            </span>
             <Link to="/about" className="hover:underline">
-              Architecture Overview
+              Privacy
+            </Link>
+            <Link to="/about" className="hover:underline">
+              Terms
+            </Link>
+            <Link to="/#security" className="hover:underline">
+              Security
             </Link>
             <Link to="/contact" className="hover:underline">
-              Feedback & Contact
+              Contact
             </Link>
           </div>
         </div>
